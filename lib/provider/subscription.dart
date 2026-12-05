@@ -267,7 +267,8 @@ class SubscriptionProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Opens the 2 hour window (once) and switches the paywall to the offer.
   Future<void> startDropoff() async {
-    await DropoffOffer.start();
+    if (!shouldShowDropoff) return;
+    await LimitedOffers.start(LimitedOfferKind.exit);
     _syncDropoff();
     // If they still have not bought in 3 days, a nudge notification follows.
     final shown = LimitedOffers.startedAt(LimitedOfferKind.exit);
@@ -301,11 +302,10 @@ class SubscriptionProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Opens the window for [kind] (once) and switches the paywall to it.
   Future<void> startLimitedOffer(LimitedOfferKind kind) async {
+    if (nextUnpromptedOffer != kind) return;
     await LimitedOffers.start(
       kind,
-      forExpiry: kind == LimitedOfferKind.comeback
-          ? PassLifecycle.expiresAt
-          : null,
+      forExpiry: kind == LimitedOfferKind.comeback ? _proEndedAt : null,
     );
     _syncDropoff();
   }
@@ -442,6 +442,13 @@ class SubscriptionProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> buyProduct(ProductDetails prod) async {
+    if (LimitedOffers.isOfferProductId(prod.id)) {
+      final active = LimitedOffers.activeKind();
+      if (active == null || passOfferFor(active)?.offer.id != prod.id) {
+        ToastWidget.showToast('This offer is no longer available.');
+        return;
+      }
+    }
     if (DebugOfferPreview.isPreviewProduct(prod)) {
       ToastWidget.showToast('Preview only: purchasing is disabled');
       return;

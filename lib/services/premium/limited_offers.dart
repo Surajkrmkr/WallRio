@@ -92,6 +92,7 @@ class LimitedOffers {
   static int? _comebackForExpiry;
   static int? _nudgeStartedAt;
   static bool _loaded = false;
+  static bool _startingOffer = false;
 
   static Future<void> load() async {
     await DropoffOffer.load();
@@ -155,31 +156,36 @@ class LimitedOffers {
   /// the pass whose end triggered it.
   static Future<void> start(LimitedOfferKind kind,
       {DateTime? now, DateTime? forExpiry}) async {
-    await load();
-    if (wasShown(kind)) return;
-    final at = (now ?? DateTime.now()).millisecondsSinceEpoch;
-    switch (kind) {
-      case LimitedOfferKind.exit:
-        await DropoffOffer.start(now: now);
-        return;
-      case LimitedOfferKind.comeback:
-        _comebackStartedAt = at;
-        _comebackForExpiry = forExpiry?.millisecondsSinceEpoch;
-      case LimitedOfferKind.nudge:
-        _nudgeStartedAt = at;
-    }
+    if (_startingOffer) return;
+    _startingOffer = true;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      if (kind == LimitedOfferKind.comeback) {
-        await prefs.setInt(keyComebackStartedAt, at);
-        if (_comebackForExpiry != null) {
-          await prefs.setInt(keyComebackForExpiry, _comebackForExpiry!);
-        }
-      } else {
-        await prefs.setInt(keyNudgeStartedAt, at);
+      await load();
+      if (wasShown(kind) || activeKind(now: now) != null) return;
+      final at = (now ?? DateTime.now()).millisecondsSinceEpoch;
+      switch (kind) {
+        case LimitedOfferKind.exit:
+          await DropoffOffer.start(now: now);
+          return;
+        case LimitedOfferKind.comeback:
+          _comebackStartedAt = at;
+          _comebackForExpiry = forExpiry?.millisecondsSinceEpoch;
+        case LimitedOfferKind.nudge:
+          _nudgeStartedAt = at;
       }
-    } catch (_) {
-      // Kept in memory for this session.
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        if (kind == LimitedOfferKind.comeback) {
+          await prefs.setInt(keyComebackStartedAt, at);
+          if (_comebackForExpiry != null) {
+            await prefs.setInt(keyComebackForExpiry, _comebackForExpiry!);
+          }
+        } else {
+          await prefs.setInt(keyNudgeStartedAt, at);
+        }
+      } catch (_) {
+      }
+    } finally {
+      _startingOffer = false;
     }
   }
 
