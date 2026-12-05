@@ -51,3 +51,6 @@ app.*.map.json
 /key/
 /dart_defines.json
 /tools/
+
+# Local promotional assets and capture tooling
+/promotion/
