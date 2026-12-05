@@ -9,8 +9,10 @@ import 'package:wallrio/services/export.dart';
 import 'package:wallrio/services/packages/export.dart';
 import 'package:wallrio/services/premium/limited_offers.dart';
 import 'package:wallrio/services/premium/pass_access.dart';
-import 'package:wallrio/services/purchase_analytics.dart';
+import 'package:wallrio/services/premium/payment_hint.dart';
 import 'package:wallrio/ui/widgets/export.dart';
+import 'package:wallrio/ui/views/macos/macos_pro_page.dart';
+import 'package:wallrio/ui/views/macos/macos_wallpaper_access.dart';
 
 class OnboardingScreen4 extends StatefulWidget {
   final VoidCallback onComplete;
@@ -40,6 +42,8 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
     // first. Other platforms keep Lifetime selected.
     _selectedProductId = (Platform.isAndroid && PassAccess.passesOnly)
         ? PassAccess.yearlyId
+        : Platform.isIOS
+        ? SubscriptionProvider.yearlyProductId
         : SubscriptionProvider.lifetimeProductId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -97,7 +101,7 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
         break;
       }
     }
-    if (product != null && PassAccess.isOfferId(product.id)) {
+    if (product != null && LimitedOffers.isOfferProductId(product.id)) {
       // Bought from the offer card on the paywall rather than the sheet.
       PurchaseAnalytics.offerClaimed(
         kind: (subProvider.activeOfferKind ?? LimitedOfferKind.exit)
@@ -185,10 +189,12 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
       return '${sub.priceOf(match)} ${SubscriptionProvider.billingPeriodDescription(match)}';
     }
     final priceStr = match?.price ?? '';
-    if (id == SubscriptionProvider.yearlyProductId) {
+    if (id == SubscriptionProvider.yearlyProductId ||
+        id == AppleOfferIds.yearly) {
       return '$priceStr every year';
     }
-    if (id == SubscriptionProvider.quaterlyProductId) {
+    if (id == SubscriptionProvider.quaterlyProductId ||
+        id == AppleOfferIds.quarterly) {
       return '$priceStr every 3 months';
     }
     if (id == SubscriptionProvider.monthlyProductId) {
@@ -205,6 +211,17 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
     final match = _productFor(id, sub);
     final choice = match == null ? null : sub.choiceFor(match);
     final renewal = _billingPeriodText(id, sub);
+    final appleTrial = match == null ? null : sub.appleTrialText(match);
+    if (appleTrial != null) {
+      return '${appleTrial[0].toUpperCase()}${appleTrial.substring(1)}, '
+          'then $renewal until canceled. Cancel anytime in $store at least '
+          '24 hours before the trial ends to avoid being charged.';
+    }
+    final appleIntro = match == null ? null : sub.appleIntroductoryOffer(match);
+    if (appleIntro != null) {
+      return '${appleIntro.description}, then $renewal until canceled. '
+          'Cancel anytime in $store.';
+    }
     if (choice?.kind == OfferKind.freeTrial) {
       return '${choice!.trialText![0].toUpperCase()}${choice.trialText!.substring(1)}, '
           'then $renewal until canceled. Cancel anytime in $store.';
@@ -241,6 +258,10 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
     if (_selectedProductId == SubscriptionProvider.lifetimeProductId) {
       return 'Get Lifetime Access • ${match.price}';
     }
+    final appleTrial = sub.appleTrialText(match);
+    if (appleTrial != null) return 'Start $appleTrial';
+    final appleIntro = sub.appleIntroductoryOffer(match);
+    if (appleIntro != null) return 'Continue • ${appleIntro.price.priceString}';
     return 'Subscribe • ${match.price}';
   }
 
@@ -272,7 +293,7 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
       );
     }
     final target = PassAccess.passesOnly
-        ? (pass?.offer.id ?? PassAccess.yearlyDropoffId)
+        ? (pass?.offer.id ?? LimitedOfferKind.exit.offerProductId)
         : _yearlyId;
     if (_selectedProductId == target) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -282,6 +303,9 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
 
   @override
   Widget build(BuildContext context) {
+    if (Platform.isMacOS) {
+      return MacOSProPage(onClose: widget.onComplete);
+    }
     _maybeSelectOffer(Provider.of<SubscriptionProvider>(context));
     return Consumer<WallRio>(
       builder: (context, wallRio, _) {
@@ -328,7 +352,7 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
                   padding: EdgeInsets.zero,
                   child: Column(
                     children: [
-                      _SubscriptionTopAnimatedBanner(allWalls: allWalls),
+                      SubscriptionTopAnimatedBanner(allWalls: allWalls),
                       const SizedBox(height: 16),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -501,7 +525,9 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
             break;
           }
         }
-        final discount = (plan != null && lifetimeProd != null)
+        // No second discount next to a limited offer.
+        final discount =
+            (!subProvider.dropoffActive && plan != null && lifetimeProd != null)
             ? _discountPercent(lifetimeProd.rawPrice, plan.actualPrice)
             : 0;
         return GestureDetector(
@@ -579,9 +605,14 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
                       _buildDiscountChip(discount),
                       const SizedBox(height: 3),
                     ],
-                    if (plan != null && lifetimeProd != null)
+                    if (!subProvider.dropoffActive &&
+                        plan != null &&
+                        lifetimeProd != null)
                       Text(
-                        _formatActualPrice(lifetimeProd.price, plan.actualPrice),
+                        _formatActualPrice(
+                          lifetimeProd.price,
+                          plan.actualPrice,
+                        ),
                         style: TextStyle(
                           color: _subColor,
                           fontSize: 11,
@@ -611,13 +642,16 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
       SubscriptionProvider.androidBasePlanId(product)?.toLowerCase() ?? '';
 
   bool _isYearlyPlan(ProductDetails product) =>
-      (Platform.isIOS && product.id == SubscriptionProvider.yearlyProductId) ||
+      (Platform.isIOS &&
+          (product.id == SubscriptionProvider.yearlyProductId ||
+              product.id == AppleOfferIds.yearly)) ||
       _basePlanId(product).contains('year') ||
       _basePlanId(product).contains('annual');
 
   bool _isQuarterlyPlan(ProductDetails product) =>
       (Platform.isIOS &&
-          product.id == SubscriptionProvider.quaterlyProductId) ||
+          (product.id == SubscriptionProvider.quaterlyProductId ||
+              product.id == AppleOfferIds.quarterly)) ||
       _basePlanId(product).contains('quarter') ||
       _basePlanId(product).contains('qarter');
 
@@ -686,8 +720,11 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
             final choice = subProvider.choiceFor(product);
             // Renewal price: never the trial's "free" price.
             final priceText = subProvider.priceOf(product);
-            final discount = plan != null
-                ? _discountPercent(subProvider.rawPriceOf(product), plan.actualPrice)
+            final discount = !subProvider.dropoffActive && plan != null
+                ? _discountPercent(
+                    subProvider.rawPriceOf(product),
+                    plan.actualPrice,
+                  )
                 : 0;
             final labelColor = isSelected
                 ? _textColor
@@ -724,8 +761,9 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
               );
             } else if (_isQuarterlyPlan(product)) {
               displayTitle = "Quarterly";
-              subtitle =
-                  "Billed ${SubscriptionProvider.billingPeriodDescription(product)}. Flexible.";
+              subtitle = Platform.isIOS
+                  ? "Billed every 3 months. Flexible."
+                  : "Billed ${SubscriptionProvider.billingPeriodDescription(product)}. Flexible.";
             } else if (_isMonthlyPlan(product)) {
               displayTitle = "Monthly";
               subtitle = "Billed monthly. Cancel anytime.";
@@ -746,8 +784,18 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
                   '${choice.intro!.formattedPrice} for the ${choice.introPeriodText!}, then $priceText';
               badgeWidget = _offerBadge('${choice.percentOff}% OFF');
             }
-            final isOfferPass = PassAccess.isOfferId(product.id);
-            final isLimitedOffer = isOfferPass ||
+            final appleIntro = subProvider.appleIntroductoryOffer(product);
+            if (appleIntro != null) {
+              subtitle =
+                  '${appleIntro.description}, then '
+                  '${_billingPeriodText(selectionId, subProvider)}';
+              badgeWidget = _offerBadge(
+                appleIntro.isFreeTrial ? 'FREE TRIAL' : 'INTRO OFFER',
+              );
+            }
+            final isOfferPass = LimitedOffers.isOfferProductId(product.id);
+            final isLimitedOffer =
+                isOfferPass ||
                 (choice != null &&
                     choice.kind == OfferKind.discount &&
                     PlanOffers.isDropoff(choice.purchase));
@@ -847,11 +895,16 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            if (plan != null)
+                            if (!subProvider.dropoffActive &&
+                                plan != null &&
+                                appleIntro == null)
                               Padding(
                                 padding: const EdgeInsets.only(right: 6),
                                 child: Text(
-                                  _formatActualPrice(priceText, plan.actualPrice),
+                                  _formatActualPrice(
+                                    priceText,
+                                    plan.actualPrice,
+                                  ),
                                   style: TextStyle(
                                     color: _subColor,
                                     fontSize: 11,
@@ -861,8 +914,10 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
                                 ),
                               ),
                             Text(
-                              choice != null &&
-                                      choice.kind == OfferKind.discount
+                              appleIntro != null && !appleIntro.isFreeTrial
+                                  ? appleIntro.price.priceString
+                                  : choice != null &&
+                                        choice.kind == OfferKind.discount
                                   ? choice.intro!.formattedPrice
                                   : priceText,
                               style: TextStyle(
@@ -875,7 +930,7 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
                             ),
                           ],
                         ),
-                        if (discount > 0) ...[
+                        if (discount > 0 && appleIntro == null) ...[
                           const SizedBox(height: 3),
                           _buildDiscountChip(discount),
                         ],
@@ -1030,24 +1085,33 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
   }
 
   Widget _buildTrustRow() {
+    // The payment line follows the store country (via the price currency), so
+    // it only names a method Play really offers there.
+    final sub = Provider.of<SubscriptionProvider>(context, listen: false);
+    final selected = _selectedProductId == null
+        ? null
+        : _productFor(_selectedProductId!, sub);
+    final payText = Platform.isAndroid
+        ? PaymentHint.forCurrency(selected?.currencyCode)
+        : PaymentHint.generic;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          _buildTrustItem(Icons.lock_rounded, "Secure payment"),
+          _buildTrustItem(Icons.lock_rounded, payText),
           const SizedBox(width: 16),
           _buildTrustItem(
             _selectedProductId == SubscriptionProvider.lifetimeProductId
                 ? Icons.done_all_rounded
                 : (PassAccess.isPass(_selectedProductId ?? '')
-                    ? Icons.block_rounded
-                    : Icons.event_repeat_rounded),
+                      ? Icons.block_rounded
+                      : Icons.event_repeat_rounded),
             _selectedProductId == SubscriptionProvider.lifetimeProductId
                 ? "Pay once, forever"
                 : (PassAccess.isPass(_selectedProductId ?? '')
-                    ? "No auto-renewal"
-                    : "Cancel anytime"),
+                      ? "No auto-renewal"
+                      : "Cancel anytime"),
           ),
         ],
       ),
@@ -1103,17 +1167,24 @@ class _RadioDot extends StatelessWidget {
   }
 }
 
-class _SubscriptionTopAnimatedBanner extends StatefulWidget {
+class SubscriptionTopAnimatedBanner extends StatefulWidget {
   final List<Walls> allWalls;
-  const _SubscriptionTopAnimatedBanner({required this.allWalls});
+  final bool desktop;
+  final double? height;
+  const SubscriptionTopAnimatedBanner({
+    super.key,
+    required this.allWalls,
+    this.desktop = false,
+    this.height,
+  });
 
   @override
-  State<_SubscriptionTopAnimatedBanner> createState() =>
+  State<SubscriptionTopAnimatedBanner> createState() =>
       _SubscriptionTopAnimatedBannerState();
 }
 
 class _SubscriptionTopAnimatedBannerState
-    extends State<_SubscriptionTopAnimatedBanner>
+    extends State<SubscriptionTopAnimatedBanner>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animController;
   List<Walls> _bannerWalls = [];
@@ -1125,7 +1196,7 @@ class _SubscriptionTopAnimatedBannerState
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 25),
-    )..repeat(reverse: true);
+    );
 
     if (widget.allWalls.isNotEmpty) {
       _loadOrSaveLocalWalls(widget.allWalls);
@@ -1133,18 +1204,38 @@ class _SubscriptionTopAnimatedBannerState
   }
 
   @override
-  void didUpdateWidget(covariant _SubscriptionTopAnimatedBanner oldWidget) {
+  void didUpdateWidget(covariant SubscriptionTopAnimatedBanner oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _syncMotion();
     if (!_isLoaded && widget.allWalls.isNotEmpty) {
       _loadOrSaveLocalWalls(widget.allWalls);
     }
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncMotion();
+  }
+
+  void _syncMotion() {
+    if (widget.desktop &&
+        (MediaQuery.disableAnimationsOf(context) || widget.allWalls.isEmpty)) {
+      _animController.stop();
+    } else if (!_animController.isAnimating) {
+      _animController.repeat(reverse: true);
+    }
+  }
+
+  String get _wallpaperKey => widget.desktop
+      ? 'desktop_sub_page_pro_wallpaper_ids_20'
+      : 'sub_page_pro_wallpaper_ids_20';
+
   Future<void> _loadOrSaveLocalWalls(List<Walls> allWalls) async {
     try {
       _isLoaded = true;
       final prefs = await SharedPreferences.getInstance();
-      final savedIds = prefs.getStringList('sub_page_pro_wallpaper_ids_20');
+      final savedIds = prefs.getStringList(_wallpaperKey);
 
       if (savedIds != null && savedIds.isNotEmpty) {
         final Map<int, Walls> wallMap = {for (var w in allWalls) w.id: w};
@@ -1167,7 +1258,7 @@ class _SubscriptionTopAnimatedBannerState
       final selected = sourceList.take(20).toList();
 
       final idsToSave = selected.map((w) => w.id.toString()).toList();
-      await prefs.setStringList('sub_page_pro_wallpaper_ids_20', idsToSave);
+      await prefs.setStringList(_wallpaperKey, idsToSave);
 
       if (mounted) setState(() => _bannerWalls = selected);
     } catch (e) {
@@ -1194,17 +1285,19 @@ class _SubscriptionTopAnimatedBannerState
       child: Stack(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(widget.desktop ? 8 : 12),
             child: CachedNetworkImage(
               cacheManager: WallCacheManager.instance,
-              imageUrl: wall.thumbnail.isNotEmpty ? wall.thumbnail : wall.url,
+              imageUrl: widget.desktop
+                  ? MacOSWallpaperAccess.thumbnailUrl(wall)
+                  : (wall.thumbnail.isNotEmpty ? wall.thumbnail : wall.url),
               fit: BoxFit.cover,
               width: width,
               height: height,
               filterQuality: FilterQuality.high,
-              placeholder: (_, __) =>
+              placeholder: (_, _) =>
                   Container(color: Colors.grey.withValues(alpha: 0.2)),
-              errorWidget: (_, __, ___) =>
+              errorWidget: (_, _, _) =>
                   Container(color: Colors.grey.withValues(alpha: 0.2)),
             ),
           ),
@@ -1244,11 +1337,25 @@ class _SubscriptionTopAnimatedBannerState
         ? allToUse.skip(10).take(10).toList()
         : row1ToUse.reversed.toList();
 
-    final double bannerHeight = isTablet
+    final double baseBannerHeight = isTablet
         ? (isLandscape ? 360.0 : 310.0)
         : 230.0;
-    final double cardHeight = isTablet ? 140.0 : 104.0;
-    final double cardWidth = isTablet ? 110.0 : 82.0;
+    // Short windows (iPhone Duo, SE, landscape) shrink the banner so the plan
+    // being purchased stays above the fold.
+    final double screenHeight = MediaQuery.sizeOf(context).height;
+    final double bannerHeight =
+        widget.height ??
+        (screenHeight < 760
+            ? (screenHeight * 0.26).clamp(150.0, baseBannerHeight)
+            : baseBannerHeight);
+    final double cardScale = bannerHeight / baseBannerHeight;
+    final double baseCardHeight = (isTablet ? 140.0 : 104.0) * cardScale;
+    final double cardHeight = widget.desktop
+        ? baseCardHeight.clamp(0.0, (bannerHeight - 20) / 2)
+        : baseCardHeight;
+    final double cardWidth = widget.desktop
+        ? cardHeight * 16 / 10
+        : (isTablet ? 110.0 : 82.0) * cardScale;
 
     return SizedBox(
       height: bannerHeight,
@@ -1436,7 +1543,9 @@ class _SubscriptionTopAnimatedBannerState
                       Text(
                         // The rating and download figures come from Google Play,
                         // so iOS shows a catalogue claim that matches its listing.
-                        Platform.isIOS
+                        widget.desktop
+                            ? 'Desktop wallpapers  /  Full resolution'
+                            : Platform.isIOS
                             ? "5,000+ wallpapers  •  Live  •  4K"
                             : "4.8  •  1500+ ratings  •  100k+ downloads",
                         style: TextStyle(

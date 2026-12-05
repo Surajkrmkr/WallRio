@@ -135,7 +135,7 @@ class _OnboardingScreen3State extends State<OnboardingScreen3> {
     final rowCount = _rowCount(names.length);
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemCount: rowCount,
       itemBuilder: (context, rowIndex) {
         if (rowIndex == 0) {
@@ -201,8 +201,8 @@ class _OnboardingScreen3State extends State<OnboardingScreen3> {
                     cacheManager: WallCacheManager.instance,
                     imageUrl: thumbnail,
                     fit: BoxFit.cover,
-                    placeholder: (_, __) => Container(color: bgDark2Color),
-                    errorWidget: (_, __, ___) => Container(color: bgDark2Color),
+                    placeholder: (_, _) => Container(color: bgDark2Color),
+                    errorWidget: (_, _, _) => Container(color: bgDark2Color),
                   )
                 : Container(color: bgDark2Color),
             Container(

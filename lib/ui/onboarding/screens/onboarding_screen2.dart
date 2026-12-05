@@ -200,13 +200,16 @@ class _OnboardingScreen2State extends State<OnboardingScreen2>
         aspectRatio: aspectRatio,
         child: wall == null
             ? ShimmerWidget(
-                height: double.infinity, width: double.infinity, radius: 12)
+                height: double.infinity,
+                width: double.infinity,
+                radius: 12,
+              )
             : CachedNetworkImage(
                 cacheManager: WallCacheManager.instance,
                 imageUrl: wall.thumbnail,
                 fit: BoxFit.cover,
-                placeholder: (_, __) => Container(color: bgDark2Color),
-                errorWidget: (_, __, ___) => Container(color: bgDark2Color),
+                placeholder: (_, _) => Container(color: bgDark2Color),
+                errorWidget: (_, _, _) => Container(color: bgDark2Color),
               ),
       ),
     );
@@ -217,74 +220,87 @@ class _OnboardingScreen2State extends State<OnboardingScreen2>
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(28, 0, 28, 16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              "10,000+",
-              style: Theme.of(context).textTheme.displayLarge!.copyWith(
-                    fontSize: 52,
-                    fontWeight: FontWeight.w800,
-                    color: whiteColor,
-                    height: 1.0,
-                  ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              "Curated in 4K. Depth. Live. AMOLED.",
-              style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                    color: whiteColor.withValues(alpha: 0.85),
-                    fontWeight: FontWeight.w500,
-                  ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              "Your screen deserves better.",
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium!
-                  .copyWith(color: context.appColors.accent, fontSize: 16),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: ElevatedButton(
-                onPressed: widget.onNext,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black87,
-                  elevation: 4,
-                  shadowColor: Colors.black45,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30),
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
-                    Text(
-                      "Start Exploring",
-                      style:
-                          TextStyle(fontWeight: FontWeight.w600, fontSize: 17),
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    "10,000+",
+                    style: Theme.of(context).textTheme.displayLarge!.copyWith(
+                      fontSize: 52,
+                      fontWeight: FontWeight.w800,
+                      color: whiteColor,
+                      height: 1.0,
                     ),
-                    SizedBox(width: 10),
-                    Text("→", style: TextStyle(fontSize: 18)),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    "Curated in 4K. Depth. Live. AMOLED.",
+                    style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                      color: whiteColor.withValues(alpha: 0.85),
+                      fontWeight: FontWeight.w500,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    "Your screen deserves better.",
+                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                      color: context.appColors.accent,
+                      fontSize: 16,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton(
+                      onPressed: widget.onNext,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: Colors.black87,
+                        elevation: 4,
+                        shadowColor: Colors.black45,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: const [
+                          Flexible(
+                            child: Text(
+                              "Start Exploring",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 17,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 10),
+                          Text("→", style: TextStyle(fontSize: 18)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    "New wallpapers added daily",
+                    style: TextStyle(
+                      color: whiteColor.withValues(alpha: 0.4),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 10),
-            Text(
-              "New wallpapers added daily",
-              style: TextStyle(
-                color: whiteColor.withValues(alpha: 0.4),
-                fontSize: 12,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

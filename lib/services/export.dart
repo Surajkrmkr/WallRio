@@ -20,3 +20,4 @@ export 'economy.dart';
 export 'plan_offers.dart';
 export 'dropoff_offer.dart';
 export 'purchase_analytics.dart';
+export 'duo_hinge.dart';

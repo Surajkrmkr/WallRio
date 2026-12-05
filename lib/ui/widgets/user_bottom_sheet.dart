@@ -40,83 +40,85 @@ class UserBottomSheet extends StatelessWidget {
         child: SafeArea(
           top: false,
           minimum: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Consumer<AuthProvider>(
-                  builder: (context, provider, _) {
-                    final String name = provider.isLoggedIn
-                        ? provider.displayName
-                        : "Guest User";
-                    final String photoUrl = provider.photoUrl;
-                    return Row(
-                      children: [
-                        PremiumAvatar(imageUrl: photoUrl, radius: 30),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Consumer<SubscriptionProvider>(
-                            builder: (context, provider, _) {
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.displayMedium,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Consumer<AuthProvider>(
+                    builder: (context, provider, _) {
+                      final String name = provider.isLoggedIn
+                          ? provider.displayName
+                          : "Guest User";
+                      final String photoUrl = provider.photoUrl;
+                      return Row(
+                        children: [
+                          PremiumAvatar(imageUrl: photoUrl, radius: 30),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Consumer<SubscriptionProvider>(
+                              builder: (context, provider, _) {
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.displayMedium,
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      const PremiumBadgeWidget(),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    "WallRio ${UserProfile.plusMember || provider.subscriptionDaysLeft.isNotEmpty ? "PRO " : ""}Member",
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.titleSmall,
-                                  ),
-                                ],
-                              );
-                            },
+                                        const SizedBox(width: 8),
+                                        const PremiumBadgeWidget(),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      "WallRio ${UserProfile.plusMember || provider.subscriptionDaysLeft.isNotEmpty ? "PRO " : ""}Member",
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleSmall,
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
                           ),
-                        ),
-                      ],
-                    );
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                if (!Platform.isMacOS) const StreakCalendarWidget(),
+                _SheetRow(
+                  icon: Icons.settings_rounded,
+                  label: 'Settings',
+                  onTap: () => _settings(context),
+                ),
+                _SheetRow(
+                  icon: Icons.apps_rounded,
+                  label: 'More apps',
+                  onTap: moreApps,
+                ),
+                Consumer<AuthProvider>(
+                  builder: (context, provider, _) {
+                    return provider.isLoading
+                        ? ShimmerWidget.withWidget(
+                            _buildAuthBtn(context, provider),
+                            context,
+                          )
+                        : _buildAuthBtn(context, provider);
                   },
                 ),
-              ),
-              const StreakCalendarWidget(),
-              _SheetRow(
-                icon: Icons.settings_rounded,
-                label: 'Settings',
-                onTap: () => _settings(context),
-              ),
-              _SheetRow(
-                icon: Icons.apps_rounded,
-                label: 'More apps',
-                onTap: moreApps,
-              ),
-              Consumer<AuthProvider>(
-                builder: (context, provider, _) {
-                  return provider.isLoading
-                      ? ShimmerWidget.withWidget(
-                          _buildAuthBtn(context, provider),
-                          context,
-                        )
-                      : _buildAuthBtn(context, provider);
-                },
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -126,6 +128,7 @@ class UserBottomSheet extends StatelessWidget {
     if (ResponsiveHelper.isTablet(context)) {
       return Align(
         alignment: Alignment.bottomCenter,
+        heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 540),
           child: sheetContent,

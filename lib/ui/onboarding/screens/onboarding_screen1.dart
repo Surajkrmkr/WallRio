@@ -141,8 +141,8 @@ class _OnboardingScreen1State extends State<OnboardingScreen1> {
       fit: BoxFit.cover,
       width: double.infinity,
       height: double.infinity,
-      placeholder: (_, __) => Container(color: bgDark2Color),
-      errorWidget: (_, __, ___) => Container(color: bgDark2Color),
+      placeholder: (_, _) => Container(color: bgDark2Color),
+      errorWidget: (_, _, _) => Container(color: bgDark2Color),
     );
 
     return _PhoneFrame(

@@ -132,6 +132,7 @@ class ImageBottomSheet extends StatelessWidget {
     if (ResponsiveHelper.isTablet(context)) {
       return Align(
         alignment: Alignment.bottomCenter,
+        heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 540),
           child: sheetContent,

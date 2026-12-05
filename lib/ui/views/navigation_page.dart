@@ -199,6 +199,7 @@ class _NavigationPageState extends State<NavigationPage>
   @override
   void dispose() {
     _timer.cancel();
+    DuoSideRail.release(this);
     super.dispose();
   }
 
@@ -257,6 +258,11 @@ class _NavigationPageState extends State<NavigationPage>
     }
 
     bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final duoRail = DuoSideRail.isActive(context);
+    final showRail = duoRail && (ModalRoute.of(context)?.isCurrent ?? true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) DuoSideRail.show(this, showRail);
+    });
 
     return Consumer<Navigation>(
       builder: (context, provider, _) {
@@ -399,19 +405,19 @@ class _NavigationPageState extends State<NavigationPage>
       ],
     );
 
-    if (isTablet) {
-      final isLandscape =
-          MediaQuery.of(context).orientation == Orientation.landscape;
-      final double maxW = isLandscape ? 720.0 : 640.0;
-      return Align(
-        alignment: Alignment.bottomCenter,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxW),
-          child: bar,
-        ),
-      );
-    }
-    return bar;
+    final isLandscape =
+        MediaQuery.of(context).orientation == Orientation.landscape;
+    final double maxW = isTablet
+        ? (isLandscape ? 720.0 : 640.0)
+        : double.infinity;
+    // One structure for both sizes so folding never recreates the native bar.
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxW),
+        child: bar,
+      ),
+    );
   }
 
   Widget _buildCustomTabBar(Navigation provider, bool isDarkMode) {

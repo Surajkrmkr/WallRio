@@ -19,6 +19,10 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   Future<void> init() async {
+    if (Platform.isMacOS) {
+      await _initMacOS();
+      return;
+    }
     // 1. Request iOS & Android System Notification Permissions
     if (Platform.isAndroid || Platform.isIOS) {
       await Permission.notification.request();
@@ -93,6 +97,67 @@ class NotificationService {
     }
 
     initFirebaseListeners();
+  }
+
+  bool _macosTopicsSubscribed = false;
+
+  Future<void> _initMacOS() async {
+    await flutterLocalNotificationsPlugin.initialize(
+      settings: const InitializationSettings(
+        macOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
+      ),
+      onDidReceiveNotificationResponse: (response) {
+        if (response.notificationResponseType ==
+            NotificationResponseType.selectedNotification) {
+          onDidReceiveLocalNotification(response.payload ?? '');
+        }
+      },
+    );
+    initFirebaseListeners();
+    FirebaseMessaging.instance.onTokenRefresh.listen((_) async {
+      await _subscribeMacOSTopics();
+    });
+    try {
+      final settings = await FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      if (settings.authorizationStatus == AuthorizationStatus.denied ||
+          settings.authorizationStatus == AuthorizationStatus.notDetermined) {
+        logger.w('[NotificationService] macOS notifications are not authorized.');
+        return;
+      }
+      await FirebaseMessaging.instance
+          .setForegroundNotificationPresentationOptions(
+        alert: false,
+        badge: false,
+        sound: false,
+      );
+      await _subscribeMacOSTopics();
+    } catch (error) {
+      logger.w('[NotificationService] macOS push setup failed: $error');
+    }
+  }
+
+  Future<void> _subscribeMacOSTopics() async {
+    if (_macosTopicsSubscribed) return;
+    try {
+      if (await FirebaseMessaging.instance.getAPNSToken() == null) {
+        logger.i('[NotificationService] Waiting for the macOS APNs token.');
+        return;
+      }
+      await FirebaseMessaging.instance.subscribeToTopic('all');
+      await FirebaseMessaging.instance.subscribeToTopic('new_walls');
+      _macosTopicsSubscribed = true;
+      logger.i('[NotificationService] macOS notification topics subscribed.');
+    } catch (error) {
+      logger.w('[NotificationService] macOS topic subscription failed: $error');
+    }
   }
 
   void onDidReceiveLocalNotification(String payload) {

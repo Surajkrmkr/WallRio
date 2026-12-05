@@ -36,6 +36,23 @@ class WallpaperRoute<T> extends PageRoute<T> {
   final WidgetBuilder? _builder;
   final bool _desktop;
 
+  /// Opens a wallpaper: in the preview pane when an iPhone Duo is half open,
+  /// otherwise as the usual full-screen pager.
+  static void open(
+    BuildContext context, {
+    required List<Object?> items,
+    required Object initial,
+    bool desktop = false,
+  }) {
+    WallpaperRoute<void> route() =>
+        WallpaperRoute.pager(items: items, initial: initial, desktop: desktop);
+    if (DuoSplit.active) {
+      DuoSplit.openInPane(route(), route);
+    } else {
+      Navigator.push(context, route());
+    }
+  }
+
   static List<Object> _pagerItems(List<Object?> items, Object initial) {
     final list = items
         .whereType<Object>()
@@ -423,8 +440,15 @@ class _CardSlot extends StatelessWidget {
         final d = index - page;
         final dist = d.abs().clamp(0.0, 1.0);
         final card = 1 - expand.value;
-        // Tablets cap the card width so it keeps a phone-like shape.
-        final cardW = (w * _cardFraction).clamp(0.0, _maxCardWidth);
+        // Tablets and short, wide windows (iPhone Duo unfolded) cap the card
+        // width so portrait wallpapers keep a phone-like shape.
+        final cardH = mq.size.height - pad.top - pad.bottom - 96;
+        final cardW = (w * _cardFraction).clamp(
+          0.0,
+          cardH > 0 && cardH * _maxCardAspect < _maxCardWidth
+              ? cardH * _maxCardAspect
+              : _maxCardWidth,
+        );
         final peek = w - cardW;
         final side = (peek / 2 + _gap) * card;
         return Transform.translate(

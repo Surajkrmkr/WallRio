@@ -101,7 +101,35 @@ class MyApp extends StatelessWidget {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       HomeWidgetLaunchService.handleLaunch();
                     });
-                    return child ?? const SizedBox.shrink();
+                    final app = child ?? const SizedBox.shrink();
+                    final mq = MediaQuery.of(context);
+                    final side = mq.padding.left + mq.padding.right;
+                    if (side == 0) return app;
+                    // iPhone Duo unfolded keeps its status bar and camera in
+                    // an 84pt right inset; no screen should draw under it.
+                    return ColoredBox(
+                      color: Theme.of(context).scaffoldBackgroundColor,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          left: mq.padding.left,
+                          right: mq.padding.right,
+                        ),
+                        child: MediaQuery(
+                          data: mq
+                              .removePadding(
+                                removeLeft: true,
+                                removeRight: true,
+                              )
+                              .copyWith(
+                                size: Size(
+                                  mq.size.width - side,
+                                  mq.size.height,
+                                ),
+                              ),
+                          child: app,
+                        ),
+                      ),
+                    );
                   },
                 ),
               ],
@@ -188,7 +216,11 @@ Future<void> initializationHandler() async {
   }
 
   if (Platform.isIOS) {
-    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
   }
 
   if (kReleaseMode) {

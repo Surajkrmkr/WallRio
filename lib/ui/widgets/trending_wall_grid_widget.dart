@@ -137,46 +137,58 @@ class TrendingWallGridWidget extends StatelessWidget {
     final int columnsCount = ResponsiveHelper.getGridCrossAxisCount(context);
 
     return Consumer2<WallRio, LiveWallpaperProvider>(
-        builder: (context, provider, liveProvider, _) {
-      if (provider.isLoading) {
-        return SliverPadding(
-          padding: const EdgeInsets.only(left: 16, right: 16, bottom: 15),
-          sliver: SliverGrid.count(
-            crossAxisCount: columnsCount,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 0.55,
-            children: List.generate(
-              columnsCount * 3,
-              (_) => const ShimmerWidget(
-                  height: 100, width: double.infinity, radius: 16),
+      builder: (context, provider, liveProvider, _) {
+        if (provider.isLoading) {
+          return SliverPadding(
+            padding: const EdgeInsets.only(left: 16, right: 16, bottom: 15),
+            sliver: SliverGrid.count(
+              crossAxisCount: columnsCount,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 0.55,
+              children: List.generate(
+                columnsCount * 3,
+                (_) => const ShimmerWidget(
+                  height: 100,
+                  width: double.infinity,
+                  radius: 16,
+                ),
+              ),
             ),
-          ),
+          );
+        }
+        if (provider.error.isNotEmpty) {
+          return SliverFillRemaining(
+            child: Center(child: Text(provider.error)),
+          );
+        }
+        final walls = _resolveWalls(provider);
+        if (walls.isEmpty) {
+          return SliverFillRemaining(
+            child: Center(
+              child: Lottie.asset(
+                'assets/lottie/empty.json',
+                width: MediaQuery.of(context).size.width * 0.7,
+              ),
+            ),
+          );
+        }
+        final feedItems = _buildFeedItems(
+          walls,
+          columnsCount,
+          _resolveLives(liveProvider),
         );
-      }
-      if (provider.error.isNotEmpty) {
-        return SliverFillRemaining(child: Center(child: Text(provider.error)));
-      }
-      final walls = _resolveWalls(provider);
-      if (walls.isEmpty) {
-        return SliverFillRemaining(
-          child: Center(
-            child: Lottie.asset('assets/lottie/empty.json',
-                width: MediaQuery.of(context).size.width * 0.7),
-          ),
-        );
-      }
-      final feedItems =
-          _buildFeedItems(walls, columnsCount, _resolveLives(liveProvider));
-      return SliverPadding(
-        padding: EdgeInsets.only(
+        return SliverPadding(
+          padding: EdgeInsets.only(
             left: 16,
             right: 16,
-            bottom: MediaQuery.paddingOf(context).bottom + 24),
-        sliver: SliverList(
-          delegate: SliverChildBuilderDelegate(
-            childCount: feedItems.length,
-            (context, index) {
+            bottom: MediaQuery.paddingOf(context).bottom + 24,
+          ),
+          sliver: SliverList(
+            delegate: SliverChildBuilderDelegate(childCount: feedItems.length, (
+              context,
+              index,
+            ) {
               final item = feedItems[index];
               if (item == 'INLINE_BANNER_AD') {
                 return const InlineBannerAdWidget(

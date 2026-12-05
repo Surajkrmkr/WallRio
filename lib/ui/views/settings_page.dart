@@ -27,7 +27,7 @@ class SettingsPage extends StatelessWidget {
 
     final sections = [
       _topBanners(context),
-      if (!hasSub)
+      if (!hasSub && !Platform.isMacOS)
         const Padding(
           padding: EdgeInsets.only(bottom: 20),
           child: StreakCalendarWidget(),
@@ -40,7 +40,7 @@ class SettingsPage extends StatelessWidget {
         )
       else
         _personalizationSection(context, hasSub),
-      if (!hasSub)
+      if (!hasSub && !Platform.isMacOS)
         _sectionCard(
           context,
           label: 'Rewards',
@@ -1157,8 +1157,22 @@ class __AnimatedSubscriptionBannerState
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 40),
-    )..repeat(reverse: true);
+    );
   }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Platform.isMacOS && MediaQuery.disableAnimationsOf(context)) {
+      _animController.stop();
+    } else if (!_animController.isAnimating) {
+      _animController.repeat(reverse: true);
+    }
+  }
+
+  String get _wallpaperKey => Platform.isMacOS
+      ? 'desktop_settings_banner_wallpaper_ids'
+      : 'settings_banner_wallpaper_ids';
 
   @override
   void dispose() {
@@ -1210,13 +1224,16 @@ class __AnimatedSubscriptionBannerState
   Widget build(BuildContext context) {
     return Consumer<WallRio>(
       builder: (context, wallRio, _) {
-        if (!_isLocalLoaded && wallRio.originalWallList.isNotEmpty) {
-          _loadOrSaveLocalWalls(wallRio.originalWallList);
+        final sourceWalls = Platform.isMacOS
+            ? wallRio.desktopWallList
+            : wallRio.originalWallList;
+        if (!_isLocalLoaded && sourceWalls.isNotEmpty) {
+          _loadOrSaveLocalWalls(sourceWalls);
         }
 
         final wallsToUse = _bannerWalls.isNotEmpty
             ? _bannerWalls
-            : wallRio.originalWallList.take(10).toList();
+            : sourceWalls.take(10).toList();
 
         return GestureDetector(
           onTap: () => Navigator.push(
@@ -1252,7 +1269,7 @@ class __AnimatedSubscriptionBannerState
                         : AnimatedBuilder(
                             animation: _animController,
                             builder: (context, child) {
-                              const cardWidth = 110.0;
+                              final cardWidth = Platform.isMacOS ? 304.0 : 110.0;
                               final totalSingleSetWidth =
                                   wallsToUse.length * cardWidth;
 
@@ -1282,14 +1299,16 @@ class __AnimatedSubscriptionBannerState
                                         height: 190,
                                         child: CachedNetworkImage(
                                           cacheManager: WallCacheManager.instance,
-                                          imageUrl: wall.thumbnail.isNotEmpty
+                                            imageUrl: Platform.isMacOS
+                                              ? MacOSWallpaperAccess.thumbnailUrl(wall)
+                                              : wall.thumbnail.isNotEmpty
                                               ? wall.thumbnail
                                               : wall.url,
                                           fit: BoxFit.cover,
                                           filterQuality: FilterQuality.high,
-                                          placeholder: (_, __) =>
+                                          placeholder: (_, _) =>
                                               Container(color: bgDark2Color),
-                                          errorWidget: (_, __, ___) =>
+                                          errorWidget: (_, _, _) =>
                                               Container(color: bgDark2Color),
                                         ),
                                       );
