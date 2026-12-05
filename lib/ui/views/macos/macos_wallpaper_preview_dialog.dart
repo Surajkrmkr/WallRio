@@ -1,14 +1,36 @@
+import 'dart:ui';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:wallrio/services/storage_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
-import 'package:wallrio/ui/views/desktop_fullscreen_viewer.dart';
 import 'package:wallrio/ui/widgets/export.dart';
+import 'macos_wallpaper_access.dart';
+import 'macbook_wallpaper_stage.dart';
 
 class MacOSWallpaperPreviewDialog extends StatefulWidget {
+  static Future<void> runWallpaperAction(
+    BuildContext context, {
+    required Walls wall,
+    required Future<void> Function() action,
+  }) async {
+    if (MacOSWallpaperAccess.isLocked(wall)) {
+      await showUnlockGate(
+        context,
+        kind: UnlockKind.desktop,
+        itemId: wall.id,
+        title: wall.name,
+        imageUrl: MacOSWallpaperAccess.thumbnailUrl(wall),
+        onUnlocked: () {},
+      );
+      if (!context.mounted || !UserProfile.plusMember) return;
+    }
+    await action();
+  }
+
   final List<Walls> wallList;
   final int initialIndex;
 
@@ -41,7 +63,7 @@ class MacOSWallpaperPreviewDialog extends StatefulWidget {
 class _MacOSWallpaperPreviewDialogState
     extends State<MacOSWallpaperPreviewDialog> {
   late int _currentIndex;
-  bool _showDesktopMockup = false;
+  bool _showDesktopMockup = true;
   final FocusNode _focusNode = FocusNode();
 
   Walls get _currentWall => widget.wallList[_currentIndex];
@@ -65,9 +87,11 @@ class _MacOSWallpaperPreviewDialogState
   void _loadDetails() {
     if (!mounted) return;
     final wall = _currentWall;
+    final previewUrl = MacOSWallpaperAccess.previewUrl(wall);
+    if (previewUrl.isEmpty) return;
     Provider.of<WallDetails>(context, listen: false)
-      ..getColorPalette(wall.thumbnail.isNotEmpty ? wall.thumbnail : wall.url)
-      ..getWallDetails(wall.url);
+      ..getColorPalette(MacOSWallpaperAccess.thumbnailUrl(wall))
+      ..getWallDetails(previewUrl);
   }
 
   void _goToPrevious() {
@@ -122,6 +146,7 @@ class _MacOSWallpaperPreviewDialogState
 
   @override
   Widget build(BuildContext context) {
+    context.watch<SubscriptionProvider>();
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final wall = _currentWall;
     final size = MediaQuery.of(context).size;
@@ -139,9 +164,9 @@ class _MacOSWallpaperPreviewDialogState
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: isDarkMode
-                ? const Color(0xFF181822)
-                : const Color(0xFFFAFAFC),
-            borderRadius: BorderRadius.circular(22),
+                ? const Color(0xE617191B)
+                : const Color(0xE6FAFAFA),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isDarkMode
                   ? Colors.white.withValues(alpha: 0.12)
@@ -156,58 +181,72 @@ class _MacOSWallpaperPreviewDialogState
               ),
             ],
           ),
-          child: Stack(
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Left 68%: Wallpaper Preview Area
-                  Expanded(
-                    flex: 68,
-                    child: _buildPreviewCanvas(context, wall, isDarkMode),
-                  ),
-
-                  // Divider
-                  Container(
-                    width: 1,
-                    color: isDarkMode
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.black.withValues(alpha: 0.08),
-                  ),
-
-                  // Right 32%: Details & Actions Panel
-                  Expanded(
-                    flex: 32,
-                    child: _buildDetailsSidebar(context, wall, isDarkMode),
-                  ),
-                ],
-              ),
-
-              // Close button (top right)
-              Positioned(
-                top: 14,
-                right: 14,
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(
-                        color: (isDarkMode ? Colors.white : Colors.black)
-                            .withValues(alpha: 0.08),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.close_rounded,
-                        size: 18,
-                        color: isDarkMode ? Colors.white70 : Colors.black87,
-                      ),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 56,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Wallpaper preview',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: isDarkMode ? Colors.white : Colors.black87,
+                            ),
+                          ),
+                        ),
+                        SizedBox.square(
+                          dimension: 36,
+                          child: IconButton.filledTonal(
+                            tooltip: 'Close preview',
+                            onPressed: () => Navigator.pop(context),
+                            style: IconButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ),
-            ],
+                const Divider(height: 1),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Left 68%: Wallpaper Preview Area
+                      Expanded(
+                        child: _buildPreviewCanvas(context, wall, isDarkMode),
+                      ),
+
+                      // Divider
+                      Container(
+                        width: 1,
+                        color: isDarkMode
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Colors.black.withValues(alpha: 0.08),
+                      ),
+
+                      // Right 32%: Details & Actions Panel
+                      SizedBox(
+                        width: dialogWidth >= 1040 ? 320 : 288,
+                        child: _buildDetailsSidebar(context, wall, isDarkMode),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -221,7 +260,15 @@ class _MacOSWallpaperPreviewDialogState
     bool isDarkMode,
   ) {
     return Container(
-      color: isDarkMode ? const Color(0xFF0F0F14) : const Color(0xFFEAEBED),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDarkMode
+              ? [const Color(0x99111315), const Color(0x33474B50)]
+              : [const Color(0x55FFFFFF), const Color(0x999CA3AD)],
+        ),
+      ),
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -229,133 +276,156 @@ class _MacOSWallpaperPreviewDialogState
           Center(
             child: Padding(
               padding: const EdgeInsets.all(28.0),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: AspectRatio(
-                  aspectRatio: 16 / 10,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      // Full image
-                      CachedNetworkImage(
-                        cacheManager: WallCacheManager.instance,
-                        imageUrl: wall.url.isNotEmpty
-                            ? wall.url
-                            : wall.thumbnail,
-                        fit: BoxFit.cover,
-                        placeholder: (context, url) => CachedNetworkImage(
+              child: MacBookWallpaperStage(
+                key: ValueKey(wall.id),
+                enabled: _showDesktopMockup,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        // Full image
+                        CachedNetworkImage(
                           cacheManager: WallCacheManager.instance,
-                          imageUrl: wall.thumbnail,
+                          imageUrl: MacOSWallpaperAccess.previewUrl(wall),
                           fit: BoxFit.cover,
-                        ),
-                      ),
-
-                      // macOS Mockup Overlay: Menu Bar and Dock
-                      if (_showDesktopMockup) ...[
-                        // macOS Top Menu Bar
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          height: 22,
-                          child: Container(
-                            color: Colors.black.withValues(alpha: 0.4),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            child: const Row(
-                              children: [
-                                Icon(
-                                  Icons.apple,
-                                  color: Colors.white,
-                                  size: 12,
-                                ),
-                                SizedBox(width: 10),
-                                Text(
-                                  "Finder  File  Edit  View  Go  Window  Help",
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.w600,
+                          errorWidget: (context, url, error) =>
+                              const ColoredBox(
+                                color: Color(0xFF202326),
+                                child: Center(
+                                  child: Icon(
+                                    Icons.lock_outline_rounded,
+                                    color: Colors.white54,
                                   ),
                                 ),
-                                Spacer(),
-                                Icon(Icons.wifi, color: Colors.white, size: 11),
-                                SizedBox(width: 8),
-                                Icon(
-                                  Icons.battery_full_rounded,
-                                  color: Colors.white,
-                                  size: 11,
-                                ),
-                                SizedBox(width: 8),
-                                Text(
-                                  "Wed 9:41 AM",
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                          placeholder: (context, url) => CachedNetworkImage(
+                            cacheManager: WallCacheManager.instance,
+                            imageUrl: wall.thumbnail,
+                            fit: BoxFit.cover,
                           ),
                         ),
 
-                        // macOS Bottom Dock Mockup
-                        Positioned(
-                          bottom: 8,
-                          left: 0,
-                          right: 0,
-                          child: Center(
+                        // macOS Mockup Overlay: Menu Bar and Dock
+                        if (_showDesktopMockup) ...[
+                          // macOS Top Menu Bar
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height: 22,
                             child: Container(
+                              color: Colors.black.withValues(alpha: 0.4),
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 5,
+                                horizontal: 10,
                               ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.25),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.3),
-                                  width: 0.8,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.3),
-                                    blurRadius: 10,
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
+                              child: const Row(
                                 children: [
-                                  _dockIcon(Icons.face_rounded, Colors.blue),
-                                  _dockIcon(Icons.public_rounded, Colors.cyan),
-                                  _dockIcon(
-                                    Icons.chat_bubble_rounded,
-                                    Colors.green,
+                                  Icon(
+                                    Icons.apple,
+                                    color: Colors.white,
+                                    size: 12,
                                   ),
-                                  _dockIcon(
-                                    Icons.mail_rounded,
-                                    Colors.blueAccent,
+                                  SizedBox(width: 10),
+                                  Text(
+                                    "Finder  File  Edit  View  Go  Window  Help",
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                  _dockIcon(
-                                    Icons.photo_library_rounded,
-                                    Colors.orange,
+                                  Spacer(),
+                                  Icon(
+                                    Icons.wifi,
+                                    color: Colors.white,
+                                    size: 11,
                                   ),
-                                  _dockIcon(
-                                    Icons.music_note_rounded,
-                                    Colors.redAccent,
+                                  SizedBox(width: 8),
+                                  Icon(
+                                    Icons.battery_full_rounded,
+                                    color: Colors.white,
+                                    size: 11,
                                   ),
-                                  _dockIcon(
-                                    Icons.settings_rounded,
-                                    Colors.grey,
+                                  SizedBox(width: 8),
+                                  Text(
+                                    "Wed 9:41 AM",
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
                           ),
-                        ),
+
+                          // macOS Bottom Dock Mockup
+                          Positioned(
+                            bottom: 8,
+                            left: 0,
+                            right: 0,
+                            child: Center(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.25),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.3),
+                                    width: 0.8,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.3,
+                                      ),
+                                      blurRadius: 10,
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _dockIcon(Icons.face_rounded, Colors.blue),
+                                    _dockIcon(
+                                      Icons.public_rounded,
+                                      Colors.cyan,
+                                    ),
+                                    _dockIcon(
+                                      Icons.chat_bubble_rounded,
+                                      Colors.green,
+                                    ),
+                                    _dockIcon(
+                                      Icons.mail_rounded,
+                                      Colors.blueAccent,
+                                    ),
+                                    _dockIcon(
+                                      Icons.photo_library_rounded,
+                                      Colors.orange,
+                                    ),
+                                    _dockIcon(
+                                      Icons.music_note_rounded,
+                                      Colors.redAccent,
+                                    ),
+                                    _dockIcon(
+                                      Icons.settings_rounded,
+                                      Colors.grey,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -364,34 +434,52 @@ class _MacOSWallpaperPreviewDialogState
 
           // Top left overlay controls (Mockup toggle)
           Positioned(
-            top: 18,
-            left: 20,
+            top: 16,
+            left: 16,
+            right: 16,
             child: Row(
               children: [
-                _pillButton(
-                  icon: _showDesktopMockup
-                      ? Icons.desktop_windows_rounded
-                      : Icons.crop_original_rounded,
-                  label: _showDesktopMockup ? "Mockup On" : "Preview Mockup",
-                  isActive: _showDesktopMockup,
-                  onTap: () =>
-                      setState(() => _showDesktopMockup = !_showDesktopMockup),
-                  isDarkMode: isDarkMode,
-                ),
-                const SizedBox(width: 8),
-                _pillButton(
-                  icon: Icons.fullscreen_rounded,
-                  label: "Full Preview",
-                  isActive: false,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => DesktopFullscreenViewer(wallModel: wall),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(
+                      value: false,
+                      icon: Icon(Icons.image_outlined, size: 16),
+                      label: Text('Image'),
+                    ),
+                    ButtonSegment(
+                      value: true,
+                      icon: Icon(Icons.desktop_windows_outlined, size: 16),
+                      label: Text('Desktop'),
+                    ),
+                  ],
+                  selected: {_showDesktopMockup},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (selection) =>
+                      setState(() => _showDesktopMockup = selection.first),
+                  style: ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                    minimumSize: const WidgetStatePropertyAll(Size(0, 34)),
+                    textStyle: const WidgetStatePropertyAll(
+                      TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                    foregroundColor: WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.selected)
+                          ? Colors.black
+                          : Colors.white,
+                    ),
+                    backgroundColor: WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.selected)
+                          ? Colors.white
+                          : Colors.black.withValues(alpha: 0.7),
+                    ),
+                    shape: WidgetStatePropertyAll(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                   ),
-                  isDarkMode: isDarkMode,
                 ),
-                const SizedBox(width: 8),
+                const Spacer(),
                 Text(
                   "${_currentIndex + 1} of ${widget.wallList.length}",
                   style: TextStyle(
@@ -456,92 +544,19 @@ class _MacOSWallpaperPreviewDialogState
     required VoidCallback onTap,
     required bool isDarkMode,
   }) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: (isDarkMode ? const Color(0xFF20202A) : Colors.white)
-                .withValues(alpha: 0.85),
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: isDarkMode
-                  ? Colors.white.withValues(alpha: 0.1)
-                  : Colors.black.withValues(alpha: 0.1),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.25),
-                blurRadius: 8,
-              ),
-            ],
-          ),
-          child: Icon(
-            icon,
-            size: 22,
-            color: isDarkMode ? Colors.white : Colors.black87,
-          ),
-        ),
+    return IconButton.filledTonal(
+      tooltip: icon == Icons.chevron_left_rounded
+          ? 'Previous wallpaper'
+          : 'Next wallpaper',
+      onPressed: onTap,
+      style: IconButton.styleFrom(
+        fixedSize: const Size(36, 36),
+        backgroundColor: (isDarkMode ? const Color(0xFF202224) : Colors.white)
+            .withValues(alpha: 0.9),
+        foregroundColor: isDarkMode ? Colors.white : Colors.black87,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
-    );
-  }
-
-  Widget _pillButton({
-    required IconData icon,
-    required String label,
-    required bool isActive,
-    required VoidCallback onTap,
-    required bool isDarkMode,
-  }) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: isActive
-                ? context.appColors.accent
-                : (isDarkMode ? Colors.black45 : Colors.white).withValues(
-                    alpha: 0.85,
-                  ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isActive
-                  ? context.appColors.accent
-                  : (isDarkMode
-                        ? Colors.white.withValues(alpha: 0.12)
-                        : Colors.black.withValues(alpha: 0.1)),
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 13,
-                color: isActive
-                    ? Colors.white
-                    : (isDarkMode ? Colors.white70 : Colors.black87),
-              ),
-              const SizedBox(width: 5),
-              Text(
-                label,
-                style: TextStyle(
-                  color: isActive
-                      ? Colors.white
-                      : (isDarkMode ? Colors.white70 : Colors.black87),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      icon: Icon(icon, size: 22),
     );
   }
 
@@ -629,17 +644,22 @@ class _MacOSWallpaperPreviewDialogState
             builder: (context, action, _) {
               return SizedBox(
                 width: double.infinity,
-                height: 46,
+                height: 44,
                 child: ElevatedButton.icon(
                   onPressed: action.isApplying
                       ? null
-                      : () => action.applyMacOsWallpaper(context, wall.url),
+                      : () => MacOSWallpaperPreviewDialog.runWallpaperAction(
+                          context,
+                          wall: wall,
+                          action: () =>
+                              action.applyMacOsWallpaper(context, wall.url),
+                        ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: context.appColors.accent,
-                    foregroundColor: Colors.white,
+                    backgroundColor: isDarkMode ? Colors.white : Colors.black,
+                    foregroundColor: isDarkMode ? Colors.black : Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                   icon: action.isApplying
@@ -651,11 +671,18 @@ class _MacOSWallpaperPreviewDialogState
                             color: Colors.white,
                           ),
                         )
-                      : const Icon(Icons.desktop_windows_rounded, size: 18),
+                      : Icon(
+                          MacOSWallpaperAccess.isLocked(wall)
+                              ? Icons.lock_outline_rounded
+                              : Icons.desktop_windows_rounded,
+                          size: 18,
+                        ),
                   label: Text(
                     action.isApplying
                         ? "Setting Wallpaper…"
-                        : "Set as Desktop Wallpaper",
+                        : MacOSWallpaperAccess.isLocked(wall)
+                        ? "Unlock with Pro"
+                        : "Set Wallpaper",
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
@@ -676,10 +703,14 @@ class _MacOSWallpaperPreviewDialogState
                 child: OutlinedButton.icon(
                   onPressed: action.isDownloading
                       ? null
-                      : () => action.saveMacOsWallpaper(
+                      : () => MacOSWallpaperPreviewDialog.runWallpaperAction(
                           context,
-                          wall.url,
-                          "${wall.name}_${wall.id}",
+                          wall: wall,
+                          action: () => action.saveMacOsWallpaper(
+                            context,
+                            wall.url,
+                            "${wall.name}_${wall.id}",
+                          ),
                         ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: isDarkMode ? Colors.white : Colors.black87,
@@ -689,7 +720,7 @@ class _MacOSWallpaperPreviewDialogState
                           : Colors.black.withValues(alpha: 0.15),
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                   icon: action.isDownloading
@@ -698,9 +729,18 @@ class _MacOSWallpaperPreviewDialogState
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.download_rounded, size: 18),
+                      : Icon(
+                          MacOSWallpaperAccess.isLocked(wall)
+                              ? Icons.lock_outline_rounded
+                              : Icons.download_rounded,
+                          size: 18,
+                        ),
                   label: Text(
-                    action.isDownloading ? "Saving…" : "Save to Downloads",
+                    action.isDownloading
+                        ? "Saving…"
+                        : MacOSWallpaperAccess.isLocked(wall)
+                        ? "Unlock Download"
+                        : "Download",
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -713,7 +753,9 @@ class _MacOSWallpaperPreviewDialogState
           const SizedBox(height: 14),
 
           // Action Row (Favorite + Share)
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               Consumer<FavouriteProvider>(
                 builder: (context, favProvider, _) {
@@ -721,73 +763,68 @@ class _MacOSWallpaperPreviewDialogState
                     wall.url,
                     id: wall.id,
                   );
-                  return Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        if (UserProfile.plusMember) {
-                          if (isFav) {
-                            favProvider.removeFromFav(id: wall.id);
-                          } else {
-                            favProvider.addToFav(context, wall: wall);
-                          }
+                  return OutlinedButton.icon(
+                    onPressed: () {
+                      if (UserProfile.plusMember) {
+                        if (isFav) {
+                          favProvider.removeFromFav(id: wall.id);
                         } else {
-                          ToastWidget.showToast("Plus feature");
+                          favProvider.addToFav(context, wall: wall);
                         }
-                      },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: isFav
-                            ? Colors.redAccent
-                            : (isDarkMode ? Colors.white70 : Colors.black87),
-                        side: BorderSide(
-                          color: isFav
-                              ? Colors.redAccent.withValues(alpha: 0.4)
-                              : (isDarkMode
-                                    ? Colors.white.withValues(alpha: 0.1)
-                                    : Colors.black.withValues(alpha: 0.1)),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                      } else {
+                        ToastWidget.showToast("Plus feature");
+                      }
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: isFav
+                          ? Colors.redAccent
+                          : (isDarkMode ? Colors.white70 : Colors.black87),
+                      side: BorderSide(
+                        color: isFav
+                            ? Colors.redAccent.withValues(alpha: 0.4)
+                            : (isDarkMode
+                                  ? Colors.white.withValues(alpha: 0.1)
+                                  : Colors.black.withValues(alpha: 0.1)),
                       ),
-                      icon: Icon(
-                        isFav
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        size: 16,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                      label: Text(
-                        isFav ? "Favorited" : "Favorite",
-                        style: const TextStyle(fontSize: 12),
-                      ),
+                    ),
+                    icon: Icon(
+                      isFav
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      size: 16,
+                    ),
+                    label: Text(
+                      isFav ? "Favorited" : "Favorite",
+                      style: const TextStyle(fontSize: 12),
                     ),
                   );
                 },
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: wall.url));
-                    ToastWidget.showToast("Wallpaper URL copied!");
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: isDarkMode
-                        ? Colors.white70
-                        : Colors.black87,
-                    side: BorderSide(
-                      color: isDarkMode
-                          ? Colors.white.withValues(alpha: 0.1)
-                          : Colors.black.withValues(alpha: 0.1),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Clipboard.setData(
+                    const ClipboardData(text: 'https://wallrio.web.app/'),
+                  );
+                  ToastWidget.showToast("WallRio website link copied!");
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: isDarkMode ? Colors.white70 : Colors.black87,
+                  side: BorderSide(
+                    color: isDarkMode
+                        ? Colors.white.withValues(alpha: 0.1)
+                        : Colors.black.withValues(alpha: 0.1),
                   ),
-                  icon: const Icon(Icons.copy_rounded, size: 15),
-                  label: const Text(
-                    "Copy Link",
-                    style: TextStyle(fontSize: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
                   ),
+                ),
+                icon: const Icon(Icons.copy_rounded, size: 15),
+                label: const Text(
+                  "Copy Website Link",
+                  style: TextStyle(fontSize: 12),
                 ),
               ),
             ],

@@ -1,10 +1,12 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
 import 'package:wallrio/services/packages/export.dart';
+import 'package:wallrio/ui/views/macos/macos_wallpaper_access.dart';
+import 'package:wallrio/ui/views/macos/macos_wallpaper_preview_dialog.dart';
 
 class DesktopFullscreenViewer extends StatefulWidget {
   final Walls wallModel;
@@ -59,29 +61,46 @@ class _DesktopFullscreenViewerState extends State<DesktopFullscreenViewer>
         // ignore: deprecated_member_use
         ..scale(2.5);
 
-      _animation = Matrix4Tween(
-        begin: _transformationController.value,
-        end: zoomedMatrix,
-      ).animate(
-        CurveTween(curve: Curves.easeInOut).animate(_animationController),
-      );
+      _animation =
+          Matrix4Tween(
+            begin: _transformationController.value,
+            end: zoomedMatrix,
+          ).animate(
+            CurveTween(curve: Curves.easeInOut).animate(_animationController),
+          );
       _animationController.forward(from: 0);
     } else {
-      _animation = Matrix4Tween(
-        begin: _transformationController.value,
-        end: Matrix4.identity(),
-      ).animate(
-        CurveTween(curve: Curves.easeInOut).animate(_animationController),
-      );
+      _animation =
+          Matrix4Tween(
+            begin: _transformationController.value,
+            end: Matrix4.identity(),
+          ).animate(
+            CurveTween(curve: Curves.easeInOut).animate(_animationController),
+          );
       _animationController.forward(from: 0);
     }
   }
 
   void _downloadHandler(BuildContext context) {
     final action = Provider.of<WallActionProvider>(context, listen: false);
+    if (Platform.isMacOS) {
+      MacOSWallpaperPreviewDialog.runWallpaperAction(
+        context,
+        wall: widget.wallModel,
+        action: () => action.saveMacOsWallpaper(
+          context,
+          widget.wallModel.url,
+          '${widget.wallModel.name}_${widget.wallModel.id}',
+        ),
+      );
+      return;
+    }
     if (Platform.isAndroid) {
-      action.downloadImg(context, widget.wallModel.url,
-          "${widget.wallModel.name}_${widget.wallModel.id}");
+      action.downloadImg(
+        context,
+        widget.wallModel.url,
+        "${widget.wallModel.name}_${widget.wallModel.id}",
+      );
     } else {
       action.saveToPhotos(context, widget.wallModel.url);
     }
@@ -89,6 +108,7 @@ class _DesktopFullscreenViewerState extends State<DesktopFullscreenViewer>
 
   @override
   Widget build(BuildContext context) {
+    if (Platform.isMacOS) context.watch<SubscriptionProvider>();
     return PopScope(
       canPop: true,
       child: Scaffold(
@@ -110,7 +130,9 @@ class _DesktopFullscreenViewerState extends State<DesktopFullscreenViewer>
                     aspectRatio: 16 / 9,
                     child: CachedNetworkImage(
                       cacheManager: WallCacheManager.instance,
-                      imageUrl: widget.wallModel.thumbnail,
+                      imageUrl: Platform.isMacOS
+                          ? MacOSWallpaperAccess.previewUrl(widget.wallModel)
+                          : widget.wallModel.thumbnail,
                       fit: BoxFit.contain,
                       placeholder: (context, url) => Center(
                         child: CircularProgressIndicator(

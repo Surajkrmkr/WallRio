@@ -68,21 +68,17 @@ class _DesktopWallpapersPageState extends State<DesktopWallpapersPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
       ),
-      builder: (context) => ImageBottomSheet(
-        wallModel: model,
-        unlockKind: UnlockKind.desktop,
-      ),
+      builder: (context) =>
+          ImageBottomSheet(wallModel: model, unlockKind: UnlockKind.desktop),
     );
   }
 
   void _onTapHandler(BuildContext context, Walls model) {
-    Navigator.push(
+    WallpaperRoute.open(
       context,
-      WallpaperRoute.pager(
-        desktop: true,
-        items: _getDesktopWalls(Provider.of<WallRio>(context, listen: false)),
-        initial: model,
-      ),
+      desktop: true,
+      items: _getDesktopWalls(Provider.of<WallRio>(context, listen: false)),
+      initial: model,
     );
   }
 

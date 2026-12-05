@@ -4,20 +4,19 @@ import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:wallrio/services/storage_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
 import 'package:wallrio/ui/views/export.dart';
 import 'package:wallrio/ui/widgets/export.dart';
+import 'macos_featured_wallpaper.dart';
+import 'macos_pro_page.dart';
+import 'package:wallrio/ui/onboarding/screens/onboarding_screen4.dart'
+    show SubscriptionTopAnimatedBanner;
 
-enum MacOSNavTab {
-  desktop4k,
-  categories,
-  favorites,
-  settings,
-}
+enum MacOSNavTab { desktop4k, categories, favorites, settings }
 
 class MacOSDesktopScaffold extends StatefulWidget {
   const MacOSDesktopScaffold({super.key});
@@ -26,11 +25,11 @@ class MacOSDesktopScaffold extends StatefulWidget {
   State<MacOSDesktopScaffold> createState() => _MacOSDesktopScaffoldState();
 }
 
-class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
-    with TickerProviderStateMixin {
+class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold> {
   MacOSNavTab _currentTab = MacOSNavTab.desktop4k;
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
+  final FocusNode _keyboardFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
 
   String _searchQuery = '';
@@ -39,22 +38,18 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
 
   bool _isRotating = false;
 
-  late AnimationController _liquidBlobController;
-  late AnimationController _sidebarGlowController;
+  bool get _immersiveHome =>
+      _currentTab == MacOSNavTab.desktop4k &&
+      _selectedCategory == null &&
+      _searchQuery.isEmpty &&
+      _selectedFilter == 'All' &&
+      MacOSFeaturedWallpaper.candidates(
+        context.read<WallRio>().desktopWallList,
+      ).isNotEmpty;
 
   @override
   void initState() {
     super.initState();
-
-    _liquidBlobController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 8),
-    )..repeat();
-
-    _sidebarGlowController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 4),
-    )..repeat(reverse: true);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -63,15 +58,10 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
         wallRio.fetchDesktopWallpapers();
       }
       if (UserProfile.plusMember) {
-        Provider.of<FavouriteProvider>(context, listen: false)
-            .getFavouritesFromFirebase();
-      }
-    });
-
-    _scrollController.addListener(() {
-      if (_scrollController.position.pixels >=
-          _scrollController.position.maxScrollExtent - 400) {
-        Provider.of<WallRio>(context, listen: false).loadMore();
+        Provider.of<FavouriteProvider>(
+          context,
+          listen: false,
+        ).getFavouritesFromFirebase();
       }
     });
   }
@@ -80,9 +70,8 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
   void dispose() {
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _keyboardFocusNode.dispose();
     _scrollController.dispose();
-    _liquidBlobController.dispose();
-    _sidebarGlowController.dispose();
     super.dispose();
   }
 
@@ -99,25 +88,41 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
     final randomWall = pool[Random().nextInt(pool.length)];
 
     final action = Provider.of<WallActionProvider>(context, listen: false);
-    await action.applyMacOsWallpaper(context, randomWall.url);
-
-    if (mounted) setState(() => _isRotating = false);
+    try {
+      await MacOSWallpaperPreviewDialog.runWallpaperAction(
+        context,
+        wall: randomWall,
+        action: () => action.applyMacOsWallpaper(context, randomWall.url),
+      );
+    } finally {
+      if (mounted) setState(() => _isRotating = false);
+    }
   }
 
   void _handleGlobalShortcuts(KeyEvent event) {
     if (event is KeyDownEvent) {
       if (HardwareKeyboard.instance.isMetaPressed &&
-          event.logicalKey == LogicalKeyboardKey.keyF) {
+          event.logicalKey == LogicalKeyboardKey.keyF &&
+          _currentTab != MacOSNavTab.settings) {
         _searchFocusNode.requestFocus();
       }
+      if (event.logicalKey == LogicalKeyboardKey.escape) {
+        _clearSearch();
+        _searchFocusNode.unfocus();
+      }
     }
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _searchQuery = '');
   }
 
   List<Walls> _getFilteredWalls(List<Walls> input) {
     List<Walls> list = input;
 
     if (_searchQuery.isNotEmpty) {
-      final q = _searchQuery.toLowerCase();
+      final q = _searchQuery.trim().toLowerCase();
       list = list.where((w) {
         return w.name.toLowerCase().contains(q) ||
             w.category.toLowerCase().contains(q) ||
@@ -126,23 +131,6 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
     }
 
     switch (_selectedFilter) {
-      case '4K UHD':
-        list = list
-            .where((w) =>
-                w.tags.any((t) => t.toLowerCase().contains('4k')) ||
-                w.name.toLowerCase().contains('4k'))
-            .toList();
-        break;
-      case '5K/8K':
-        list = list
-            .where((w) =>
-                w.tags.any((t) =>
-                    t.toLowerCase().contains('5k') ||
-                    t.toLowerCase().contains('8k')) ||
-                w.name.toLowerCase().contains('5k') ||
-                w.name.toLowerCase().contains('8k'))
-            .toList();
-        break;
       case 'Free':
         list = list.where((w) => !w.isPremium).toList();
         break;
@@ -179,20 +167,21 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
 
   @override
   Widget build(BuildContext context) {
+    context.watch<SubscriptionProvider>();
+    context.watch<WallRio>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = context.appColors.accent;
 
     return KeyboardListener(
-      focusNode: FocusNode(),
+      focusNode: _keyboardFocusNode,
+      autofocus: true,
       onKeyEvent: _handleGlobalShortcuts,
       child: Scaffold(
-        backgroundColor:
-            isDark ? const Color(0xFF08080F) : const Color(0xFFF0F2F5),
+        backgroundColor: isDark
+            ? const Color(0xFF0D0F10)
+            : const Color(0xFFF0F2F5),
         body: Stack(
           children: [
-            // Ambient liquid blobs in background
-            _buildAmbientBlobs(isDark, accent),
-
             // Main layout
             Row(
               children: [
@@ -200,11 +189,23 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
 
                 // Main Canvas
                 Expanded(
-                  child: Column(
+                  child: Stack(
                     children: [
-                      _buildGlassToolbar(context, isDark, accent),
-                      Expanded(
+                      Positioned.fill(
+                        top: _immersiveHome
+                            ? 0
+                            : (_currentTab == MacOSNavTab.desktop4k ? 124 : 76),
                         child: _buildMainContent(context, isDark),
+                      ),
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: _buildGlassToolbar(
+                          context,
+                          _immersiveHome || isDark,
+                          accent,
+                        ),
                       ),
                     ],
                   ),
@@ -219,224 +220,142 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
 
   // ─────────────────── AMBIENT LIQUID BLOBS ───────────────────
 
-  Widget _buildAmbientBlobs(bool isDark, Color accent) {
-    return AnimatedBuilder(
-      animation: _liquidBlobController,
-      builder: (context, _) {
-        final t = _liquidBlobController.value;
-        return Stack(
-          children: [
-            Positioned(
-              top: -80 + sin(t * 2 * pi) * 30,
-              right: -60 + cos(t * 2 * pi) * 40,
-              child: Container(
-                width: 260,
-                height: 260,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      accent.withValues(alpha: isDark ? 0.08 : 0.06),
-                      accent.withValues(alpha: 0.0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -100 + cos(t * 2 * pi + 1) * 25,
-              left: 200 + sin(t * 2 * pi + 2) * 50,
-              child: Container(
-                width: 350,
-                height: 350,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      accent.withValues(alpha: isDark ? 0.06 : 0.04),
-                      accent.withValues(alpha: 0.0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   // ──────────────────── LIQUID GLASS SIDEBAR ──────────────────
 
   Widget _buildLiquidSidebar(BuildContext context, bool isDark, Color accent) {
-    return AnimatedBuilder(
-      animation: _sidebarGlowController,
-      builder: (context, _) {
-        final glowVal = _sidebarGlowController.value;
-        return ClipRRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
-            child: Container(
-              width: 260,
-              decoration: BoxDecoration(
+    return ClipRRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
+        child: Container(
+          width: 240,
+          decoration: BoxDecoration(
+            color: isDark
+                ? const Color(0xFF151718).withValues(alpha: 0.85)
+                : Colors.white.withValues(alpha: 0.78),
+            border: Border(
+              right: BorderSide(
                 color: isDark
-                    ? const Color(0xFF0D0D18).withValues(alpha: 0.85)
-                    : Colors.white.withValues(alpha: 0.78),
-                border: Border(
-                  right: BorderSide(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.06)
-                        : Colors.black.withValues(alpha: 0.06),
-                    width: 1,
-                  ),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: accent.withValues(alpha: 0.03 + glowVal * 0.04),
-                    blurRadius: 40,
-                    spreadRadius: 5,
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Space for macOS traffic lights
-                  const SizedBox(height: 52),
-
-                  // ── App Brand with WallRio Icon ──
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Row(
-                      children: [
-                        // Actual WallRio icon with liquid glass effect
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: accent.withValues(
-                                    alpha: 0.3 + glowVal * 0.2),
-                                blurRadius: 14,
-                                spreadRadius: 1,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Image.asset(
-                              'assets/app_icon/icon_liquid_glass.webp',
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ShaderMask(
-                              shaderCallback: (rect) => LinearGradient(
-                                colors: [
-                                  isDark ? Colors.white : Colors.black87,
-                                  accent,
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ).createShader(rect),
-                              child: const Text(
-                                "WallRio",
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -0.8,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              margin: const EdgeInsets.only(top: 2),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 1),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    accent.withValues(alpha: 0.2),
-                                    accent.withValues(alpha: 0.05),
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                "DESKTOP",
-                                style: TextStyle(
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.w900,
-                                  color: accent,
-                                  letterSpacing: 2.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-
-                  // ── Sidebar Navigation ──
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      children: [
-                        _liquidSectionLabel("BROWSE", isDark),
-                        _liquidNavItem(
-                          icon: Icons.auto_awesome_mosaic_rounded,
-                          label: "Desktop Walls",
-                          tab: MacOSNavTab.desktop4k,
-                          isDark: isDark,
-                          accent: accent,
-                          badge: "4K",
-                        ),
-                        const SizedBox(height: 20),
-                        _liquidSectionLabel("LIBRARY", isDark),
-                        _liquidNavItem(
-                          icon: Icons.grid_view_rounded,
-                          label: "Categories",
-                          tab: MacOSNavTab.categories,
-                          isDark: isDark,
-                          accent: accent,
-                        ),
-                        _liquidNavItem(
-                          icon: Icons.favorite_rounded,
-                          label: "Favorites",
-                          tab: MacOSNavTab.favorites,
-                          isDark: isDark,
-                          accent: accent,
-                        ),
-                        const SizedBox(height: 20),
-                        _liquidSectionLabel("SYSTEM", isDark),
-                        _liquidNavItem(
-                          icon: Icons.tune_rounded,
-                          label: "Settings",
-                          tab: MacOSNavTab.settings,
-                          isDark: isDark,
-                          accent: accent,
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // ── Sidebar Footer ──
-                  _buildSidebarFooter(isDark, accent),
-                ],
+                    ? Colors.white.withValues(alpha: 0.06)
+                    : Colors.black.withValues(alpha: 0.06),
+                width: 1,
               ),
             ),
           ),
-        );
-      },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Space for macOS traffic lights
+              const SizedBox(height: 52),
+
+              // ── App Brand with WallRio Icon ──
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    // Actual WallRio icon with liquid glass effect
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                          'assets/app_icon/icon_default.webp',
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "WallRio",
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0,
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                        Container(
+                          margin: const EdgeInsets.only(top: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            "DESKTOP",
+                            style: TextStyle(
+                              fontSize: 8,
+                              fontWeight: FontWeight.w900,
+                              color: isDark ? Colors.white54 : Colors.black54,
+                              letterSpacing: 0,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 28),
+
+              // ── Sidebar Navigation ──
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  children: [
+                    _liquidSectionLabel("BROWSE", isDark),
+                    _liquidNavItem(
+                      icon: Icons.auto_awesome_mosaic_rounded,
+                      label: "Desktop Walls",
+                      tab: MacOSNavTab.desktop4k,
+                      isDark: isDark,
+                      accent: accent,
+                      badge: "4K",
+                    ),
+                    const SizedBox(height: 20),
+                    _liquidSectionLabel("LIBRARY", isDark),
+                    _liquidNavItem(
+                      icon: Icons.grid_view_rounded,
+                      label: "Categories",
+                      tab: MacOSNavTab.categories,
+                      isDark: isDark,
+                      accent: accent,
+                    ),
+                    _liquidNavItem(
+                      icon: Icons.favorite_rounded,
+                      label: "Favorites",
+                      tab: MacOSNavTab.favorites,
+                      isDark: isDark,
+                      accent: accent,
+                    ),
+                    const SizedBox(height: 20),
+                    _liquidSectionLabel("SYSTEM", isDark),
+                    _liquidNavItem(
+                      icon: Icons.tune_rounded,
+                      label: "Settings",
+                      tab: MacOSNavTab.settings,
+                      isDark: isDark,
+                      accent: accent,
+                    ),
+                  ],
+                ),
+              ),
+
+              // ── Sidebar Footer ──
+              _buildSidebarFooter(isDark, accent),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -504,64 +423,37 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
           ),
 
           // Shuffle button with liquid glass
-          MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              onTap: _isRotating ? null : _rotateDesktopWallpaper,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          accent.withValues(alpha: 0.15),
-                          accent.withValues(alpha: 0.05),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: accent.withValues(alpha: 0.2),
-                        width: 1,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        _isRotating
-                            ? SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: accent,
-                                ),
-                              )
-                            : Icon(Icons.shuffle_rounded,
-                                size: 18, color: accent),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            _isRotating
-                                ? "Setting wallpaper…"
-                                : "Shuffle Desktop",
-                            style: TextStyle(
-                              color: accent,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        Icon(Icons.arrow_forward_ios_rounded,
-                            size: 10, color: accent.withValues(alpha: 0.5)),
-                      ],
-                    ),
+          SizedBox(
+            width: double.infinity,
+            height: 40,
+            child: OutlinedButton.icon(
+              onPressed: _isRotating ? null : _rotateDesktopWallpaper,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: isDark ? Colors.white70 : Colors.black87,
+                textStyle: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+                side: BorderSide(
+                  color: (isDark ? Colors.white : Colors.black).withValues(
+                    alpha: 0.14,
                   ),
                 ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              icon: _isRotating
+                  ? SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: accent,
+                      ),
+                    )
+                  : const Icon(Icons.shuffle_rounded, size: 18),
+              label: Text(
+                _isRotating ? 'Setting wallpaper...' : 'Shuffle Wallpaper',
               ),
             ),
           ),
@@ -633,21 +525,20 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
   Widget _buildGlassToolbar(BuildContext context, bool isDark, Color accent) {
     return ClipRRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+        enabled: !_immersiveHome,
+        filter: ImageFilter.blur(
+          sigmaX: _immersiveHome ? 0 : 30,
+          sigmaY: _immersiveHome ? 0 : 30,
+        ),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(28, 16, 28, 14),
+          key: const ValueKey('macos-toolbar-surface'),
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
           decoration: BoxDecoration(
-            color: isDark
-                ? const Color(0xFF0D0D18).withValues(alpha: 0.6)
-                : Colors.white.withValues(alpha: 0.65),
-            border: Border(
-              bottom: BorderSide(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.06)
-                    : Colors.black.withValues(alpha: 0.06),
-                width: 1,
-              ),
-            ),
+            color: _immersiveHome
+                ? Colors.transparent
+                : isDark
+                ? const Color(0xFF151718).withValues(alpha: 0.34)
+                : Colors.white.withValues(alpha: 0.76),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -685,10 +576,12 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
                       children: [
                         Text(
                           _getTitle(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0,
                             color: isDark ? Colors.white : Colors.black87,
                           ),
                         ),
@@ -705,60 +598,75 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
                   ),
 
                   // Search Bar – liquid glass style
-                  Container(
-                    width: 280,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.06)
-                          : Colors.black.withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
+                  if (_currentTab != MacOSNavTab.settings)
+                    Container(
+                      width: (MediaQuery.sizeOf(context).width * 0.23).clamp(
+                        180.0,
+                        320.0,
+                      ),
+                      height: 38,
+                      decoration: BoxDecoration(
                         color: isDark
-                            ? Colors.white.withValues(alpha: 0.08)
-                            : Colors.black.withValues(alpha: 0.08),
-                      ),
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      focusNode: _searchFocusNode,
-                      onChanged: (val) => setState(() => _searchQuery = val),
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? Colors.white : Colors.black87,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: "Search wallpapers…  ⌘F",
-                        hintStyle: TextStyle(
-                          fontSize: 12,
+                            ? Colors.white.withValues(alpha: 0.06)
+                            : Colors.black.withValues(alpha: 0.04),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
                           color: isDark
-                              ? Colors.white.withValues(alpha: 0.25)
-                              : Colors.black.withValues(alpha: 0.3),
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : Colors.black.withValues(alpha: 0.08),
                         ),
-                        prefixIcon: Icon(
-                          Icons.search_rounded,
-                          size: 18,
-                          color: isDark ? Colors.white38 : Colors.black38,
+                      ),
+                      child: TextField(
+                        controller: _searchController,
+                        focusNode: _searchFocusNode,
+                        textAlignVertical: TextAlignVertical.center,
+                        onChanged: (val) => setState(() => _searchQuery = val),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: isDark ? Colors.white : Colors.black87,
                         ),
-                        suffixIcon: _searchQuery.isNotEmpty
-                            ? GestureDetector(
-                                onTap: () {
-                                  _searchController.clear();
-                                  setState(() => _searchQuery = '');
-                                },
-                                child: Icon(Icons.close_rounded,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText: "Search wallpapers",
+                          hintStyle: TextStyle(
+                            fontSize: 12,
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.25)
+                                : Colors.black.withValues(alpha: 0.3),
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            size: 18,
+                            color: isDark ? Colors.white38 : Colors.black38,
+                          ),
+                          prefixIconConstraints: const BoxConstraints.tightFor(
+                            width: 36,
+                            height: 38,
+                          ),
+                          suffixIconConstraints: const BoxConstraints.tightFor(
+                            width: 36,
+                            height: 38,
+                          ),
+                          suffixIcon: _searchQuery.isNotEmpty
+                              ? IconButton(
+                                  tooltip: 'Clear search',
+                                  onPressed: _clearSearch,
+                                  icon: Icon(
+                                    Icons.close_rounded,
                                     size: 15,
                                     color: isDark
                                         ? Colors.white38
-                                        : Colors.black38),
-                              )
-                            : null,
-                        border: InputBorder.none,
-                        contentPadding:
-                            const EdgeInsets.symmetric(vertical: 11),
+                                        : Colors.black38,
+                                  ),
+                                )
+                              : null,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                        ),
                       ),
                     ),
-                  ),
                   const SizedBox(width: 14),
 
                   // Theme Toggle
@@ -801,15 +709,9 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
-                    children: [
-                      'All',
-                      '4K UHD',
-                      '5K/8K',
-                      'Free',
-                      'Pro',
-                      'AMOLED',
-                      'Minimal',
-                    ].map((filter) {
+                    children: ['All', 'Free', 'Pro', 'AMOLED', 'Minimal'].map((
+                      filter,
+                    ) {
                       final isSelected = _selectedFilter == filter;
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
@@ -838,30 +740,20 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
     required String tooltip,
     required VoidCallback onTap,
   }) {
-    return Tooltip(
-      message: tooltip,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.06)
-                  : Colors.black.withValues(alpha: 0.04),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : Colors.black.withValues(alpha: 0.06),
-              ),
-            ),
-            child: Icon(icon,
-                size: 18, color: isDark ? Colors.white70 : Colors.black54),
-          ),
-        ),
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onTap,
+      style: IconButton.styleFrom(
+        fixedSize: const Size(38, 38),
+        backgroundColor: isDark
+            ? Colors.white.withValues(alpha: 0.06)
+            : Colors.black.withValues(alpha: 0.04),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      icon: Icon(
+        icon,
+        size: 18,
+        color: isDark ? Colors.white70 : Colors.black54,
       ),
     );
   }
@@ -892,7 +784,7 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
 
     switch (_currentTab) {
       case MacOSNavTab.desktop4k:
-        return "${wallRio.desktopWallList.length} ultra-high resolution wallpapers";
+        return "${wallRio.desktopWallList.length} wallpapers for your Mac";
       case MacOSNavTab.categories:
         return "${wallRio.categories?.length ?? 0} desktop categories";
       case MacOSNavTab.favorites:
@@ -930,41 +822,75 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
     return Consumer<WallRio>(
       builder: (context, provider, _) {
         if (provider.isLoading && provider.desktopWallList.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: Image.asset(
-                    'assets/app_icon/icon_liquid_glass.webp',
-                    fit: BoxFit.contain,
+          return Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Image.asset(
+                          'assets/app_icon/icon_default.webp',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        "Loading wallpapers…",
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: isDark ? Colors.white38 : Colors.black38,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  "Loading wallpapers…",
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: isDark ? Colors.white38 : Colors.black38,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           );
         }
 
         final walls = _getFilteredWalls(provider.desktopWallList);
         if (walls.isEmpty) {
-          return _buildEmptyState(
-            icon: Icons.desktop_windows_rounded,
-            title: "No wallpapers found",
-            subtitle: "Try clearing your search or changing filters.",
+          return Column(
+            children: [
+              Expanded(
+                child: _buildEmptyState(
+                  icon: Icons.desktop_windows_rounded,
+                  title: "No wallpapers found",
+                  subtitle: _searchQuery.isNotEmpty || _selectedFilter != 'All'
+                      ? 'No matches for the current search and filters.'
+                      : 'Wallpapers could not be loaded.',
+                  actionLabel:
+                      _searchQuery.isNotEmpty || _selectedFilter != 'All'
+                      ? 'Clear Filters'
+                      : 'Retry',
+                  onAction: () {
+                    if (_searchQuery.isNotEmpty || _selectedFilter != 'All') {
+                      _searchController.clear();
+                      setState(() {
+                        _searchQuery = '';
+                        _selectedFilter = 'All';
+                      });
+                    } else {
+                      provider.fetchDesktopWallpapers();
+                    }
+                  },
+                ),
+              ),
+            ],
           );
         }
 
-        return _buildWallpaperGrid(context, walls, isLandscape: true);
+        return _buildWallpaperGrid(
+          context,
+          walls,
+          isLandscape: true,
+          showFeatured: _searchQuery.isEmpty && _selectedFilter == 'All',
+        );
       },
     );
   }
@@ -1046,50 +972,155 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
     BuildContext context,
     List<Walls> walls, {
     required bool isLandscape,
+    bool showFeatured = false,
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final targetWidth = isLandscape ? 340.0 : 220.0;
-        final colCount =
-            (width / targetWidth).floor().clamp(2, isLandscape ? 5 : 8);
-        final aspectRatio = isLandscape ? 16 / 10 : 0.58;
+        final aspectRatio = isLandscape ? 16 / 9 : 0.58;
+        final featuredWalls = showFeatured
+            ? MacOSFeaturedWallpaper.candidates(walls)
+            : <Walls>[];
 
-        return GridView.builder(
+        return CustomScrollView(
           controller: _scrollController,
-          padding: const EdgeInsets.all(28),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: colCount,
-            crossAxisSpacing: 18,
-            mainAxisSpacing: 18,
-            childAspectRatio: aspectRatio,
-          ),
-          itemCount: walls.length,
-          itemBuilder: (context, index) {
-            final wall = walls[index];
-            return MacOSWallpaperCard(
-              wall: wall,
-              isLandscape: isLandscape,
-              onTap: () {
-                MacOSWallpaperPreviewDialog.show(
-                  context,
-                  wallList: walls,
-                  initialIndex: index,
-                );
-              },
-              onSetDesktop: () {
-                final action =
-                    Provider.of<WallActionProvider>(context, listen: false);
-                action.applyMacOsWallpaper(context, wall.url);
-              },
-              onDownload: () {
-                final action =
-                    Provider.of<WallActionProvider>(context, listen: false);
-                action.saveMacOsWallpaper(
-                    context, wall.url, "${wall.name}_${wall.id}");
-              },
-            );
-          },
+          slivers: [
+            if (featuredWalls.isNotEmpty) ...[
+              SliverToBoxAdapter(
+                child: MacOSFeaturedWallpaper(
+                  walls: featuredWalls,
+                  topInset: 124,
+                  backgroundColor:
+                      Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFF0D0F10)
+                      : const Color(0xFFF0F2F5),
+                  onPreview: (index) => MacOSWallpaperPreviewDialog.show(
+                    context,
+                    wallList: featuredWalls,
+                    initialIndex: index,
+                  ),
+                  onSetDesktop: (index) {
+                    final wall = featuredWalls[index];
+                    final action = context.read<WallActionProvider>();
+                    MacOSWallpaperPreviewDialog.runWallpaperAction(
+                      context,
+                      wall: wall,
+                      action: () =>
+                          action.applyMacOsWallpaper(context, wall.url),
+                    );
+                  },
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(28, 8, 28, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Desktop Collection',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${walls.length} wallpapers',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            if (showFeatured && !UserProfile.plusMember)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(28, 20, 28, 0),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Stack(
+                      children: [
+                        SubscriptionTopAnimatedBanner(
+                          allWalls: walls,
+                          desktop: true,
+                          height: 160,
+                        ),
+                        Positioned(
+                          top: 12,
+                          right: 12,
+                          child: FilledButton.icon(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (pageContext) => MacOSProPage(
+                                  onClose: () =>
+                                      Navigator.of(pageContext).pop(),
+                                ),
+                              ),
+                            ),
+                            icon: const Icon(Icons.diamond_outlined, size: 16),
+                            label: const Text('Unlock Pro'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            SliverPadding(
+              padding: const EdgeInsets.all(28),
+              sliver: SliverGrid.builder(
+                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: isLandscape ? 320 : 240,
+                  crossAxisSpacing: 18,
+                  mainAxisSpacing: 18,
+                  childAspectRatio: aspectRatio,
+                ),
+                itemCount: walls.length,
+                itemBuilder: (context, index) {
+                  final wall = walls[index];
+                  return MacOSWallpaperCard(
+                    wall: wall,
+                    isLandscape: isLandscape,
+                    onTap: () {
+                      MacOSWallpaperPreviewDialog.show(
+                        context,
+                        wallList: walls,
+                        initialIndex: index,
+                      );
+                    },
+                    onSetDesktop: () {
+                      final action = Provider.of<WallActionProvider>(
+                        context,
+                        listen: false,
+                      );
+                      MacOSWallpaperPreviewDialog.runWallpaperAction(
+                        context,
+                        wall: wall,
+                        action: () =>
+                            action.applyMacOsWallpaper(context, wall.url),
+                      );
+                    },
+                    onDownload: () {
+                      final action = Provider.of<WallActionProvider>(
+                        context,
+                        listen: false,
+                      );
+                      MacOSWallpaperPreviewDialog.runWallpaperAction(
+                        context,
+                        wall: wall,
+                        action: () => action.saveMacOsWallpaper(
+                          context,
+                          wall.url,
+                          "${wall.name}_${wall.id}",
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
         );
       },
     );
@@ -1101,6 +1132,8 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
     required IconData icon,
     required String title,
     required String subtitle,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Center(
@@ -1125,7 +1158,7 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
             child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: Image.asset(
-                'assets/app_icon/icon_liquid_glass.webp',
+                'assets/app_icon/icon_default.webp',
                 fit: BoxFit.cover,
               ),
             ),
@@ -1149,11 +1182,20 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
           const SizedBox(height: 6),
           Text(
             subtitle,
+            textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12,
               color: isDark ? Colors.white38 : Colors.black45,
             ),
           ),
+          if (onAction != null) ...[
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: onAction,
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(actionLabel ?? 'Retry'),
+            ),
+          ],
         ],
       ),
     );
@@ -1206,57 +1248,35 @@ class _LiquidNavButtonState extends State<_LiquidNavButton> {
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
           margin: const EdgeInsets.only(bottom: 3),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            gradient: active
-                ? LinearGradient(
-                    colors: [
-                      widget.accent.withValues(alpha: 0.18),
-                      widget.accent.withValues(alpha: 0.06),
-                    ],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
+            color: hoverOrActive
+                ? (widget.isDark ? Colors.white : Colors.black).withValues(
+                    alpha: active ? 0.08 : 0.04,
                   )
-                : (_hovered
-                    ? LinearGradient(
-                        colors: [
-                          widget.accent.withValues(alpha: 0.08),
-                          widget.accent.withValues(alpha: 0.02),
-                        ],
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                      )
-                    : null),
-            color: hoverOrActive ? null : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-            border: active
-                ? Border.all(
-                    color: widget.accent.withValues(alpha: 0.15),
-                    width: 1,
-                  )
-                : null,
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
             children: [
-              // Animated icon with glow
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: active
-                      ? widget.accent.withValues(alpha: 0.15)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(
-                  widget.icon,
-                  size: 16,
-                  color: active
-                      ? widget.accent
-                      : (_hovered
-                          ? (widget.isDark ? Colors.white : Colors.black87)
-                          : (widget.isDark ? Colors.white54 : Colors.black54)),
+              AnimatedScale(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutBack,
+                scale: _hovered ? 1.12 : 1,
+                child: SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: Icon(
+                    widget.icon,
+                    size: 16,
+                    color: active
+                        ? (widget.isDark ? Colors.white : Colors.black87)
+                        : (_hovered
+                              ? (widget.isDark ? Colors.white : Colors.black87)
+                              : (widget.isDark
+                                    ? Colors.white54
+                                    : Colors.black54)),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -1266,22 +1286,22 @@ class _LiquidNavButtonState extends State<_LiquidNavButton> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                    color: active
-                        ? widget.accent
-                        : (widget.isDark ? Colors.white : Colors.black87),
-                    letterSpacing: -0.1,
+                    color: widget.isDark ? Colors.white : Colors.black87,
+                    letterSpacing: 0,
                   ),
                 ),
               ),
               if (widget.badge != null)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
                         widget.accent,
-                        widget.accent.withValues(alpha: 0.7)
+                        widget.accent.withValues(alpha: 0.7),
                       ],
                     ),
                     borderRadius: BorderRadius.circular(6),
@@ -1330,67 +1350,29 @@ class _LiquidFilterChip extends StatefulWidget {
 }
 
 class _LiquidFilterChipState extends State<_LiquidFilterChip> {
-  bool _hovered = false;
-
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          decoration: BoxDecoration(
-            gradient: widget.isSelected
-                ? LinearGradient(
-                    colors: [
-                      widget.accent,
-                      widget.accent.withValues(alpha: 0.8),
-                    ],
-                  )
-                : null,
-            color: widget.isSelected
-                ? null
-                : (_hovered
-                    ? (widget.isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.black.withValues(alpha: 0.06))
-                    : (widget.isDark
-                        ? Colors.white.withValues(alpha: 0.04)
-                        : Colors.black.withValues(alpha: 0.03))),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: widget.isSelected
-                  ? widget.accent.withValues(alpha: 0.5)
-                  : (widget.isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.black.withValues(alpha: 0.06)),
-              width: 1,
-            ),
-            boxShadow: widget.isSelected
-                ? [
-                    BoxShadow(
-                      color: widget.accent.withValues(alpha: 0.3),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Text(
-            widget.label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: widget.isSelected ? FontWeight.w800 : FontWeight.w600,
-              color: widget.isSelected
-                  ? Colors.white
-                  : (widget.isDark ? Colors.white70 : Colors.black87),
-            ),
-          ),
+    return ChoiceChip(
+      label: Text(widget.label),
+      selected: widget.isSelected,
+      onSelected: (_) => widget.onTap(),
+      showCheckmark: false,
+      visualDensity: VisualDensity.compact,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      backgroundColor: Colors.transparent,
+      selectedColor: widget.isDark ? Colors.white : const Color(0xFF202326),
+      side: BorderSide(
+        color: (widget.isDark ? Colors.white : Colors.black).withValues(
+          alpha: widget.isSelected ? 0 : 0.12,
         ),
+      ),
+      labelStyle: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: widget.isSelected
+            ? (widget.isDark ? Colors.black : Colors.white)
+            : (widget.isDark ? Colors.white70 : Colors.black87),
       ),
     );
   }
