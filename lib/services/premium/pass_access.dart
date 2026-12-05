@@ -23,12 +23,22 @@ class PassAccess {
   /// offer window is open. It grants exactly what [quarterlyId] grants.
   static const String quarterlyNudgeId = 'com.wallrio.quaterly_84_nudge';
 
+  /// The 1-year pass at the Christmas price, sold only while the Christmas
+  /// offer window is open. It grants exactly what [yearlyId] grants.
+  static const String yearlyChristmasId = 'com.wallrio.yearly_365_christmas';
+
   /// The discounted twins. Each is sold only inside an offer window.
-  static const Set<String> offerIds = {yearlyDropoffId, quarterlyNudgeId};
+  static const Set<String> offerIds = {
+    yearlyDropoffId,
+    quarterlyNudgeId,
+    yearlyChristmasId,
+  };
 
   /// The regular pass an offer twin undercuts, or null for any other id.
   static String? regularIdFor(String offerId) {
-    if (offerId == yearlyDropoffId) return yearlyId;
+    if (offerId == yearlyDropoffId || offerId == yearlyChristmasId) {
+      return yearlyId;
+    }
     if (offerId == quarterlyNudgeId) return quarterlyId;
     return null;
   }
@@ -46,6 +56,7 @@ class PassAccess {
     yearlyId,
     yearlyDropoffId,
     quarterlyNudgeId,
+    yearlyChristmasId,
   };
 
   /// When true, new Android buyers see only one-time options (Lifetime and the

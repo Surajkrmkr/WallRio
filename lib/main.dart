@@ -121,9 +121,12 @@ Future<void> initializationHandler() async {
   }
 
   final prefs = await SharedPreferences.getInstance();
+  final usesApplePurchases = Platform.isIOS || Platform.isMacOS;
   UserProfile.setPlusMemberInfo(
-    prefs.getBool('user_is_plus_member') ?? false,
-    hasCollectionAccess: prefs.getBool('user_has_collection_access') ?? false,
+    !usesApplePurchases && (prefs.getBool('user_is_plus_member') ?? false),
+    hasCollectionAccess:
+        !usesApplePurchases &&
+        (prefs.getBool('user_has_collection_access') ?? false),
   );
 
   await ThemeService().getData();
@@ -146,21 +149,21 @@ Future<void> initializationHandler() async {
       );
     }
   }
-  if (Platform.isIOS) {
+  if (Platform.isIOS || Platform.isMacOS) {
     try {
       await RevenueCatService.initialize();
     } catch (error, stackTrace) {
       logger.e(
-        'Failed to initialize RevenueCat. iOS purchases will be unavailable.',
+        'Failed to initialize RevenueCat. Apple purchases will be unavailable.',
         error: error,
         stackTrace: stackTrace,
       );
     }
-
+  }
+  if (Platform.isIOS) {
     try {
-      // ignore: deprecated_member_use
       await FirebaseAppCheck.instance.activate(
-        appleProvider: AppleProvider.appAttestWithDeviceCheckFallback,
+        providerApple: const AppleAppAttestWithDeviceCheckFallbackProvider(),
       );
     } catch (e) {
       logger.w('AppCheck activation skipped/failed: $e');

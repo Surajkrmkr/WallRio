@@ -16,7 +16,7 @@ class UserProfile {
   /// account that already has Pro. Has no effect in profile or release builds.
   static const bool _forceFreeUser = bool.fromEnvironment('FORCE_FREE_USER');
   static bool get plusMember => !(kDebugMode && _forceFreeUser) && _plusMember;
-  static bool get hasCollectionAccess => _hasCollectionAccess;
+  static bool get hasCollectionAccess => plusMember && _hasCollectionAccess;
 
   static set _setAvatarUrl(String val) => _avatarUrl = val;
   static set _setEmail(String val) => _email = val;

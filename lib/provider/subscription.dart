@@ -402,17 +402,16 @@ class SubscriptionProvider extends ChangeNotifier {
     final String shortId = rawProductId.split('.').last;
     final String fullProductId =
         rawProductId.startsWith('com.wallrio.collection.')
-            ? rawProductId
-            : 'com.wallrio.collection.$rawProductId';
+        ? rawProductId
+        : 'com.wallrio.collection.$rawProductId';
 
     final idsToTry = {fullProductId, shortId, rawProductId};
     await fetchProducts(idsToTry);
 
     final product = products.cast<ProductDetails?>().firstWhere(
-          (p) =>
-              p != null && (idsToTry.contains(p.id) || p.id.endsWith(shortId)),
-          orElse: () => null,
-        );
+      (p) => p != null && idsToTry.contains(p.id),
+      orElse: () => null,
+    );
 
     if (product != null) {
       await buyProduct(product);
@@ -429,7 +428,7 @@ class SubscriptionProvider extends ChangeNotifier {
   Future<void> checkPastPurchases({String? email}) async {
     setIsSubscriptionIdLoading = true;
     try {
-      if (Platform.isIOS) {
+      if (_usesApplePurchases) {
         await _service.checkPastPurchases();
       } else {
         await _service.checkPastPurchases(email: email);
@@ -437,6 +436,17 @@ class SubscriptionProvider extends ChangeNotifier {
     } finally {
       setIsSubscriptionIdLoading = false;
       notifyListeners();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _usesApplePurchases &&
+        isSupported &&
+        !isSubscriptionLoading) {
+      unawaited(checkPastPurchases());
+      unawaited(getUserProducts());
     }
   }
 
@@ -452,8 +462,10 @@ class SubscriptionProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _dropoffTimer?.cancel();
     _purchaseSub?.cancel();
+    _entitlementSub?.cancel();
     _service.dispose();
     _successPurchased.close();
     super.dispose();

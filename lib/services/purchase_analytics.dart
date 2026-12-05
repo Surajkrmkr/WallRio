@@ -68,7 +68,7 @@ class PurchaseAnalytics {
   static String productKind(String? productId) {
     final id = (productId ?? '').toLowerCase();
     if (id.isEmpty) return 'other';
-    if (RegExp(r'^com\.wallrio\.(monthly|quaterly|quarterly|yearly)_\d+(_dropoff|_nudge)?$')
+    if (RegExp(r'^com\.wallrio\.(monthly|quaterly|quarterly|yearly)_\d+(_dropoff|_nudge|_christmas)?$')
         .hasMatch(id)) {
       return 'pass';
     }

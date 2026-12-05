@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:wallrio/services/revenuecat_service.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/services/firebase/export.dart';
@@ -58,8 +59,8 @@ class AuthProvider with ChangeNotifier {
       final current = firebaseAuth.currentUser;
       if (current != null) {
         setSignedInUser = current;
-        await FirebaseAnalytics.instance
-            .logLogin(loginMethod: 'google');
+        await RevenueCatService.identifyAppleUser(current.uid);
+        await FirebaseAnalytics.instance.logLogin(loginMethod: 'google');
         ToastWidget.showToast("Logged in as ${current.email ?? 'Google User'}");
         return true;
       }
@@ -82,6 +83,7 @@ class AuthProvider with ChangeNotifier {
     setIsLoading = true;
     try {
       await FirebaseAuth.instance.signOut();
+      await RevenueCatService.identifyAppleUser(null);
       try {
         await googleSignIn.disconnect();
       } catch (_) {}
@@ -107,16 +109,18 @@ class AuthProvider with ChangeNotifier {
         ],
       );
 
-      final AuthCredential oauthCredential = OAuthProvider('apple.com').credential(
-        idToken: credential.identityToken,
-        accessToken: credential.authorizationCode,
-      );
+      final AuthCredential oauthCredential = OAuthProvider('apple.com')
+          .credential(
+            idToken: credential.identityToken,
+            accessToken: credential.authorizationCode,
+          );
 
       final firebaseAuth = FirebaseAuth.instance;
       await firebaseAuth.signInWithCredential(oauthCredential);
       final current = firebaseAuth.currentUser;
       if (current != null) {
         setSignedInUser = current;
+        await RevenueCatService.identifyAppleUser(current.uid);
         await FirebaseAnalytics.instance.logLogin(loginMethod: 'apple');
         ToastWidget.showToast("Logged in successfully");
         return true;

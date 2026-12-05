@@ -5,6 +5,8 @@ import 'package:purchases_flutter/purchases_flutter.dart' as revenuecat;
 import 'package:rxdart/rxdart.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/services/packages/export.dart';
+import 'package:wallrio/services/premium/apple_introductory_offer.dart';
+import 'package:wallrio/services/premium/apple_subscription_access.dart';
 import 'package:wallrio/services/premium/premium_service.dart';
 import 'package:wallrio/services/revenuecat_service.dart';
 import 'package:wallrio/ui/widgets/export.dart';
@@ -16,11 +18,28 @@ class IOSPremiumService implements PremiumService {
   static const String keyUnlockedCollections = 'user_unlocked_collections';
   static const String keyLifetimeMember = 'user_is_lifetime_member';
   static const String premiumEntitlementId = 'pro';
+  static const String keyLapsedAt = 'apple_pro_lapsed_at';
+
+  /// When the user's App Store Pro last ended, or null if it never did.
+  static DateTime? lapsedAt;
+
+  final Map<String, AppleIntroductoryOffer> _introductoryOffers = {};
+
+  AppleIntroductoryOffer? introductoryOffer(String productId) =>
+      _introductoryOffers[productId];
+
+  /// "3-day free trial" when the App Store will give this user one.
+  String? trialText(String productId) {
+    final offer = introductoryOffer(productId);
+    return offer != null && offer.isFreeTrial ? offer.description : null;
+  }
 
   @override
   bool isLoading = false;
 
   bool get isSupported => RevenueCatService.isConfigured;
+  bool _hasVerifiedCustomerInfo = false;
+  bool get hasVerifiedCustomerInfo => _hasVerifiedCustomerInfo;
   String _subscriptionDaysLeft = '';
 
   @override
@@ -31,6 +50,34 @@ class IOSPremiumService implements PremiumService {
 
   final Map<String, revenuecat.StoreProduct> _storeProducts = {};
   final PublishSubject<bool> _successPurchased = PublishSubject<bool>();
+  final PublishSubject<void> _entitlementUpdates = PublishSubject<void>();
+  bool _listeningForCustomerInfo = false;
+  bool _disposed = false;
+
+  Stream<void> get entitlementUpdates => _entitlementUpdates.stream;
+
+  void _listenForCustomerInfo() {
+    if (_listeningForCustomerInfo) return;
+    _listeningForCustomerInfo = true;
+    revenuecat.Purchases.addCustomerInfoUpdateListener(_onCustomerInfoUpdated);
+  }
+
+  void _onCustomerInfoUpdated(revenuecat.CustomerInfo customerInfo) {
+    if (_disposed) return;
+    unawaited(
+      _applyCustomerInfo(customerInfo)
+          .then((_) {
+            if (!_disposed) _entitlementUpdates.add(null);
+          })
+          .catchError((Object error, StackTrace stackTrace) {
+            logger.e(
+              '[IOSPremiumService] Failed to apply an entitlement update.',
+              error: error,
+              stackTrace: stackTrace,
+            );
+          }),
+    );
+  }
 
   @override
   Stream<bool> get successPurchasedStream => _successPurchased.stream;
@@ -50,6 +97,7 @@ class IOSPremiumService implements PremiumService {
       return;
     }
 
+    _listenForCustomerInfo();
     await getUserProducts(productIDs);
     await checkPastPurchases();
   }
@@ -65,6 +113,7 @@ class IOSPremiumService implements PremiumService {
 
     isLoading = true;
     _storeProducts.clear();
+    _introductoryOffers.clear();
     products = [];
     try {
       final subscriptionIds = productIDs
@@ -117,6 +166,7 @@ class IOSPremiumService implements PremiumService {
             ),
           )
           .toList();
+      await _loadIntroductoryOffers(loadedProducts);
 
       final missingIds = productIDs.difference(loadedProducts.keys.toSet());
       if (missingIds.isNotEmpty) {
@@ -166,12 +216,13 @@ class IOSPremiumService implements PremiumService {
       );
       if (product.id.startsWith('com.wallrio.collection.')) {
         await _unlockCollection(product.id);
-        PurchaseAnalytics.succeeded(product.id, extra: {'product_kind': 'collection'});
+        PurchaseAnalytics.succeeded(
+          product.id,
+          extra: {'product_kind': 'collection'},
+        );
       } else {
         await _applyCustomerInfo(result.customerInfo);
-        if (result.customerInfo.entitlements.active.containsKey(
-          premiumEntitlementId,
-        )) {
+        if (UserProfile.plusMember) {
           PurchaseAnalytics.result(product.id, 'purchased');
           PurchaseAnalytics.succeeded(product.id);
           ToastWidget.showToast('Purchased successfully!');
@@ -257,7 +308,7 @@ class IOSPremiumService implements PremiumService {
       ToastWidget.showToast('Restoring purchases from App Store...');
       final customerInfo = await revenuecat.Purchases.restorePurchases();
       await _applyCustomerInfo(customerInfo);
-      if (customerInfo.entitlements.active.containsKey(premiumEntitlementId)) {
+      if (UserProfile.plusMember) {
         ToastWidget.showToast('Purchases restored successfully!');
         _successPurchased.add(true);
       } else {
@@ -283,6 +334,7 @@ class IOSPremiumService implements PremiumService {
       return;
     }
 
+    _listenForCustomerInfo();
     isLoading = true;
     try {
       final customerInfo = await revenuecat.Purchases.getCustomerInfo();
@@ -300,10 +352,51 @@ class IOSPremiumService implements PremiumService {
     }
   }
 
+  Future<void> _loadIntroductoryOffers(
+    Map<String, revenuecat.StoreProduct> loaded,
+  ) async {
+    _introductoryOffers.clear();
+    final withIntroductoryOffer = [
+      for (final product in loaded.values)
+        if (product.introductoryPrice != null) product.identifier,
+    ];
+    if (withIntroductoryOffer.isEmpty) return;
+    try {
+      final eligibility =
+          await revenuecat.Purchases.checkTrialOrIntroductoryPriceEligibility(
+            withIntroductoryOffer,
+          );
+      for (final id in withIntroductoryOffer) {
+        final offer = AppleIntroductoryOffer.eligible(
+          loaded[id]!.introductoryPrice,
+          eligibility[id]?.status,
+        );
+        if (offer != null) _introductoryOffers[id] = offer;
+      }
+    } catch (error) {
+      logger.w(
+        '[IOSPremiumService] Introductory offer eligibility check failed: $error',
+      );
+    }
+  }
+
   Future<void> _applyCustomerInfo(revenuecat.CustomerInfo customerInfo) async {
     final prefs = await SharedPreferences.getInstance();
     final entitlement = customerInfo.entitlements.active[premiumEntitlementId];
-    if (entitlement == null) {
+    if (entitlement == null ||
+        !AppleSubscriptionAccess.allowsPro(
+          productId: entitlement.productIdentifier,
+          isActive: entitlement.isActive,
+          expirationDate: entitlement.expirationDate,
+        )) {
+      final ended =
+          customerInfo.entitlements.all[premiumEntitlementId]?.expirationDate;
+      lapsedAt = ended == null ? null : DateTime.tryParse(ended);
+      if (lapsedAt == null) {
+        await prefs.remove(keyLapsedAt);
+      } else {
+        await prefs.setString(keyLapsedAt, ended!);
+      }
       _subscriptionDaysLeft = '';
       UserProfile.setPlusMemberInfo(false, hasCollectionAccess: false);
       await prefs.setBool(keyPlusMember, false);
@@ -311,6 +404,7 @@ class IOSPremiumService implements PremiumService {
       await prefs.setBool('user_has_collection_access', false);
       await prefs.remove(keyExpiryDate);
       await prefs.remove('user_subscription_start');
+      _hasVerifiedCustomerInfo = true;
       return;
     }
 
@@ -324,9 +418,11 @@ class IOSPremiumService implements PremiumService {
       );
     }
     final isLifetime = expirationDate == null;
-    final hasCollectionAccess =
-        entitlement.productIdentifier.contains('yearly') ||
-        entitlement.productIdentifier.contains('lifetime');
+    lapsedAt = null;
+    await prefs.remove(keyLapsedAt);
+    final hasCollectionAccess = AppleSubscriptionAccess.hasCollectionAccess(
+      entitlement.productIdentifier,
+    );
     _subscriptionDaysLeft = isLifetime
         ? 'Lifetime'
         : (expirationDate.difference(DateTime.now()).inDays + 1).toString();
@@ -347,6 +443,7 @@ class IOSPremiumService implements PremiumService {
       'user_subscription_start',
       entitlement.latestPurchaseDate,
     );
+    _hasVerifiedCustomerInfo = true;
   }
 
   Future<void> _loadCachedCollections() async {
@@ -357,29 +454,9 @@ class IOSPremiumService implements PremiumService {
   }
 
   Future<void> _loadCachedEntitlement() async {
+    _hasVerifiedCustomerInfo = false;
     final prefs = await SharedPreferences.getInstance();
-    final isPlus = prefs.getBool(keyPlusMember) ?? false;
-    final isLifetime = prefs.getBool(keyLifetimeMember) ?? false;
-    final expiryString = prefs.getString(keyExpiryDate);
-    final expiryDate = expiryString == null
-        ? null
-        : DateTime.tryParse(expiryString);
-    final isActive =
-        isPlus &&
-        (isLifetime || (expiryDate?.isAfter(DateTime.now()) ?? false));
-
-    if (isActive) {
-      _subscriptionDaysLeft = isLifetime
-          ? 'Lifetime'
-          : (expiryDate!.difference(DateTime.now()).inDays + 1).toString();
-      UserProfile.setPlusMemberInfo(
-        true,
-        hasCollectionAccess:
-            prefs.getBool('user_has_collection_access') ?? false,
-      );
-      return;
-    }
-
+    lapsedAt = DateTime.tryParse(prefs.getString(keyLapsedAt) ?? '');
     _subscriptionDaysLeft = '';
     UserProfile.setPlusMemberInfo(false, hasCollectionAccess: false);
     await prefs.setBool(keyPlusMember, false);
@@ -389,6 +466,7 @@ class IOSPremiumService implements PremiumService {
 
   @override
   Future<void> clearPurchaseSharedPreferences() async {
+    _hasVerifiedCustomerInfo = false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(keyPlusMember);
     await prefs.remove(keyLifetimeMember);
@@ -405,6 +483,13 @@ class IOSPremiumService implements PremiumService {
 
   @override
   void dispose() {
+    _disposed = true;
+    if (_listeningForCustomerInfo) {
+      revenuecat.Purchases.removeCustomerInfoUpdateListener(
+        _onCustomerInfoUpdated,
+      );
+    }
+    _entitlementUpdates.close();
     _successPurchased.close();
   }
 }

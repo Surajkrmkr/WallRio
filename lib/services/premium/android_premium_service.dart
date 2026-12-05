@@ -109,8 +109,6 @@ class AndroidPremiumService implements PremiumService {
               }
               _consumeRestoredPurchase(purchase);
               break;
-            default:
-              break;
           }
         }
       });
@@ -140,6 +138,7 @@ class AndroidPremiumService implements PremiumService {
 
   @override
   Future<void> buyProduct(ProductDetails prod) async {
+    _launchedId = prod.id;
     try {
       if (_isCollectionProduct(prod.id)) {
         final PurchaseParam purchaseParam = PurchaseParam(productDetails: prod);
@@ -665,5 +664,6 @@ class AndroidPremiumService implements PremiumService {
   void dispose() {
     _subscription?.cancel();
     _successPurchased.close();
+    _canceled.close();
   }
 }

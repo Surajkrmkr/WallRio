@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:wallrio/log.dart';
 
@@ -21,8 +22,9 @@ class RevenueCatService {
   /// A RevenueCat Android public SDK key starts with `goog_`.
   static bool isValidAndroidKey(String key) => key.startsWith('goog_');
 
+  /// iOS and macOS share one App Store app (universal purchase) and one key.
   static Future<void> initialize() async {
-    if (!Platform.isIOS || _isConfigured) return;
+    if ((!Platform.isIOS && !Platform.isMacOS) || _isConfigured) return;
 
     if (_iosApiKey.isEmpty) {
       logger.e(
@@ -33,7 +35,7 @@ class RevenueCatService {
     }
     if (!_iosApiKey.startsWith('appl_')) {
       logger.e(
-        'The RevenueCat iOS key must be an App Store public SDK key (appl_...). '
+        'The RevenueCat Apple key must be an App Store public SDK key (appl_...). '
         'RevenueCat Test Store keys (test_...) cannot load App Store products.',
       );
       return;
@@ -41,7 +43,21 @@ class RevenueCatService {
 
     await Purchases.configure(PurchasesConfiguration(_iosApiKey));
     _isConfigured = true;
-    logger.i('RevenueCat configured for iOS.');
+    await identifyAppleUser(FirebaseAuth.instance.currentUser?.uid);
+    logger.i(
+      'RevenueCat configured for ${Platform.isMacOS ? 'macOS' : 'iOS'}.',
+    );
+  }
+
+  static Future<void> identifyAppleUser(String? userId) async {
+    if ((!Platform.isIOS && !Platform.isMacOS) || !_isConfigured) return;
+    if (userId != null) {
+      if (await Purchases.appUserID != userId) {
+        await Purchases.logIn(userId);
+      }
+    } else if (!await Purchases.isAnonymous) {
+      await Purchases.logOut();
+    }
   }
 
   /// Android shadow mode. RevenueCat only *observes* purchases made through
