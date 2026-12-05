@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Overall theme mode chosen by the user in Theme & Appearance settings.
 /// Distinct from `DarkThemeProvider.darkTheme` (a plain bool with no

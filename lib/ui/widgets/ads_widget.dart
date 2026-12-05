@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
@@ -133,45 +133,51 @@ class AdsWidget extends StatefulWidget {
 
               // Action Buttons
               if (showWatchAd) ...[
-                Consumer<AdsProvider>(builder: (context, provider, _) {
-                  return SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: textColor,
-                        side: BorderSide(
-                          color: isDarkMode
-                              ? Colors.white.withValues(alpha: 0.2)
-                              : Colors.black.withValues(alpha: 0.15),
+                Consumer<AdsProvider>(
+                  builder: (context, provider, _) {
+                    return SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: textColor,
+                          side: BorderSide(
+                            color: isDarkMode
+                                ? Colors.white.withValues(alpha: 0.2)
+                                : Colors.black.withValues(alpha: 0.15),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                        onPressed: provider.isRewardedAdLoading
+                            ? null
+                            : (onWatchAdClick ?? () {}),
+                        icon: provider.isRewardedAdLoading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.play_circle_outline_rounded,
+                                size: 20,
+                              ),
+                        label: Text(
+                          provider.isRewardedAdLoading
+                              ? "Loading Ad..."
+                              : "Watch Ad to Unlock",
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                      onPressed: provider.isRewardedAdLoading
-                          ? null
-                          : (onWatchAdClick ?? () {}),
-                      icon: provider.isRewardedAdLoading
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.play_circle_outline_rounded,
-                              size: 20),
-                      label: Text(
-                        provider.isRewardedAdLoading
-                            ? "Loading Ad..."
-                            : "Watch Ad to Unlock",
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  );
-                }),
+                    );
+                  },
+                ),
                 const SizedBox(height: 10),
               ],
 
@@ -212,8 +218,10 @@ class AdsWidget extends StatefulWidget {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            OnboardingScreen4(source: 'remove_ads', onComplete: () => Navigator.pop(context)),
+        builder: (context) => OnboardingScreen4(
+          source: 'remove_ads',
+          onComplete: () => Navigator.pop(context),
+        ),
       ),
     );
   }
@@ -279,16 +287,14 @@ class _AdsWidgetState extends State<AdsWidget>
         child: SizedBox(
           width: adWidth,
           height: adHeight,
-          child: AdWidget(
-            key: ValueKey(bannerAd.hashCode),
-            ad: bannerAd!,
-          ),
+          child: AdWidget(key: ValueKey(bannerAd.hashCode), ad: bannerAd!),
         ),
       ),
     );
 
     final double topMargin = widget.clearNavBar ? 0 : 8.0;
-    final double bottomMargin = widget.bottomPadding +
+    final double bottomMargin =
+        widget.bottomPadding +
         navBarClearance +
         (widget.clearNavBar ? 0 : 16.0);
 
@@ -299,19 +305,13 @@ class _AdsWidgetState extends State<AdsWidget>
         left: 16,
         right: 16,
       ),
-      child: Center(
-        heightFactor: 1.0,
-        child: adContent,
-      ),
+      child: Center(heightFactor: 1.0, child: adContent),
     );
 
     if (widget.clearNavBar) {
       return Align(
         alignment: Alignment.bottomCenter,
-        child: SafeArea(
-          top: false,
-          child: adContainer,
-        ),
+        child: SafeArea(top: false, child: adContainer),
       );
     }
 

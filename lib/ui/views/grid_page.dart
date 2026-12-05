@@ -1,7 +1,9 @@
 import 'dart:io';
 
+import 'package:wallrio/services/premium/pro_cards.dart';
+import 'package:wallrio/ui/widgets/pro_card.dart';
 import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
@@ -12,12 +14,13 @@ class GridPage extends StatefulWidget {
   final List<Walls?> walls;
   final bool isSearchMode;
   final Collections? collection;
-  const GridPage(
-      {super.key,
-      required this.categoryName,
-      required this.walls,
-      this.isSearchMode = false,
-      this.collection});
+  const GridPage({
+    super.key,
+    required this.categoryName,
+    required this.walls,
+    this.isSearchMode = false,
+    this.collection,
+  });
 
   @override
   State<GridPage> createState() => _GridPageState();
@@ -32,8 +35,10 @@ class _GridPageState extends State<GridPage> {
     textEditingController.text = widget.categoryName;
     if (widget.isSearchMode && widget.categoryName.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        Provider.of<WallRio>(context, listen: false)
-            .onSearchTap(widget.categoryName);
+        Provider.of<WallRio>(
+          context,
+          listen: false,
+        ).onSearchTap(widget.categoryName);
       });
     }
     scrollController.addListener(() {
@@ -49,16 +54,23 @@ class _GridPageState extends State<GridPage> {
     if (widget.collection == null) return true;
     if (UserProfile.hasCollectionAccess) return true;
 
-    final progression =
-        Provider.of<ProgressionProvider>(context, listen: false);
-    final subProvider =
-        Provider.of<SubscriptionProvider>(context, listen: false);
+    final progression = Provider.of<ProgressionProvider>(
+      context,
+      listen: false,
+    );
+    final subProvider = Provider.of<SubscriptionProvider>(
+      context,
+      listen: false,
+    );
 
-    final isRedeemed =
-        progression.isCollectionUnlocked(widget.collection!.productId);
+    final isRedeemed = progression.isCollectionUnlocked(
+      widget.collection!.productId,
+    );
     final shortId = widget.collection!.productId.split('.').last;
-    final isPurchased = subProvider.purchasedCollections
-            .contains(widget.collection!.productId) ||
+    final isPurchased =
+        subProvider.purchasedCollections.contains(
+          widget.collection!.productId,
+        ) ||
         subProvider.purchasedCollections.contains(shortId);
 
     return isRedeemed || isPurchased;
@@ -70,9 +82,8 @@ class _GridPageState extends State<GridPage> {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       showDragHandle: Platform.isIOS,
-      builder: (context) => CollectionUnlockSheet(
-        collection: widget.collection!,
-      ),
+      builder: (context) =>
+          CollectionUnlockSheet(collection: widget.collection!),
     );
   }
 
@@ -82,14 +93,16 @@ class _GridPageState extends State<GridPage> {
       return;
     }
     CNBottomSheet.show(
-        context: context,
-        isScrollControlled: true,
-        enableDrag: true,
-        showDragHandle: Platform.isIOS,
-        backgroundColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(25))),
-        builder: (context) => ImageBottomSheet(wallModel: model));
+      context: context,
+      isScrollControlled: true,
+      enableDrag: true,
+      showDragHandle: Platform.isIOS,
+      backgroundColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+      ),
+      builder: (context) => ImageBottomSheet(wallModel: model),
+    );
   }
 
   void _onTapHandler(BuildContext context, dynamic model) {
@@ -98,11 +111,11 @@ class _GridPageState extends State<GridPage> {
       return;
     }
     final provider = Provider.of<WallRio>(context, listen: false);
-    Navigator.push(
-        context,
-        WallpaperRoute.pager(
-            items: widget.isSearchMode ? provider.queryWallList : widget.walls,
-            initial: model));
+    WallpaperRoute.open(
+      context,
+      items: widget.isSearchMode ? provider.queryWallList : widget.walls,
+      initial: model,
+    );
   }
 
   void _cancelSearchBar(BuildContext context) {
@@ -123,8 +136,9 @@ class _GridPageState extends State<GridPage> {
                     showLogo: false,
                     showSearchBtn: false,
                     text: widget.categoryName,
-                    showBackBtn: true),
-            _buildListUI(context)
+                    showBackBtn: true,
+                  ),
+            _buildListUI(context),
           ],
         ),
       ),
@@ -226,18 +240,21 @@ class _GridPageState extends State<GridPage> {
       tag: wall.url,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
-        child: Stack(fit: StackFit.expand, children: [
-          CNImage(imageUrl: wall.thumbnail),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => _onTapHandler(context, wall),
-              onLongPress: () => _onLongPressHandler(context, wall),
-              splashColor: blackColor.withValues(alpha: 0.3),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CNImage(imageUrl: wall.thumbnail),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => _onTapHandler(context, wall),
+                onLongPress: () => _onLongPressHandler(context, wall),
+                splashColor: blackColor.withValues(alpha: 0.3),
+              ),
             ),
-          ),
-          VerifyIconWidget(visibility: !wall.isPremium),
-        ]),
+            VerifyIconWidget(visibility: !wall.isPremium),
+          ],
+        ),
       ),
     );
   }
@@ -246,46 +263,56 @@ class _GridPageState extends State<GridPage> {
     return SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 20),
-        child: Consumer<WallRio>(builder: (context, provider, _) {
-          return TextFormField(
-            controller: textEditingController,
-            cursorColor: Theme.of(context).primaryColorLight,
-            cursorWidth: 3,
-            cursorRadius: const Radius.circular(10),
-            onTap: () {
-              provider.clearSelectedTags();
-              scrollController.animateTo(0,
+        child: Consumer<WallRio>(
+          builder: (context, provider, _) {
+            return TextFormField(
+              controller: textEditingController,
+              cursorColor: Theme.of(context).primaryColorLight,
+              cursorWidth: 3,
+              cursorRadius: const Radius.circular(10),
+              onTap: () {
+                provider.clearSelectedTags();
+                scrollController.animateTo(
+                  0,
                   duration: const Duration(milliseconds: 500),
-                  curve: Curves.easeInOut);
-            },
-            onChanged: (query) => provider.onSearchTap(query),
-            autofocus: true,
-            decoration: InputDecoration(
-              filled: true,
-              fillColor:
-                  Theme.of(context).primaryColorLight.withValues(alpha: 0.05),
-              hintText: 'Search by wall name, tags, etc',
-              hintStyle: const TextStyle(fontSize: 14),
-              suffixIcon: IconButton(
+                  curve: Curves.easeInOut,
+                );
+              },
+              onChanged: (query) => provider.onSearchTap(query),
+              autofocus: true,
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: Theme.of(
+                  context,
+                ).primaryColorLight.withValues(alpha: 0.05),
+                hintText: 'Search by wall name, tags, etc',
+                hintStyle: const TextStyle(fontSize: 14),
+                suffixIcon: IconButton(
                   onPressed: textEditingController.text.isNotEmpty
                       ? () {
                           provider.resetToDefault();
                           _cancelSearchBar(context);
                         }
                       : null,
-                  icon: Icon(textEditingController.text.isNotEmpty
-                      ? Icons.cancel
-                      : Icons.search_rounded)),
-              prefixIcon:
-                  BackBtnWidget(color: Theme.of(context).primaryColorLight),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 25),
-              hoverColor: blackColor.withValues(alpha: 0.05),
-              border: const OutlineInputBorder(
+                  icon: Icon(
+                    textEditingController.text.isNotEmpty
+                        ? Icons.cancel
+                        : Icons.search_rounded,
+                  ),
+                ),
+                prefixIcon: BackBtnWidget(
+                  color: Theme.of(context).primaryColorLight,
+                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 25),
+                hoverColor: blackColor.withValues(alpha: 0.05),
+                border: const OutlineInputBorder(
                   borderSide: BorderSide.none,
-                  borderRadius: BorderRadius.all(Radius.circular(100))),
-            ),
-          );
-        }),
+                  borderRadius: BorderRadius.all(Radius.circular(100)),
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

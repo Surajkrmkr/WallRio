@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:wallrio/provider/export.dart';
 
@@ -23,19 +23,21 @@ class BackBtnWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final button = IconButton(
-        onPressed: () => _handleTap(context),
-        icon: Icon(
-          Icons.navigate_before_rounded,
-          size: 40,
-          color: color,
-          // shadows: const [Shadow(blurRadius: 20, color: Colors.black26)],
-        ));
+      onPressed: () => _handleTap(context),
+      icon: Icon(
+        Icons.navigate_before_rounded,
+        size: 40,
+        color: color,
+        // shadows: const [Shadow(blurRadius: 20, color: Colors.black26)],
+      ),
+    );
 
     return SafeArea(
       child: Platform.isIOS
           ? Theme(
-              data: Theme.of(context)
-                  .copyWith(splashFactory: NoSplash.splashFactory),
+              data: Theme.of(
+                context,
+              ).copyWith(splashFactory: NoSplash.splashFactory),
               child: button,
             )
           : button,

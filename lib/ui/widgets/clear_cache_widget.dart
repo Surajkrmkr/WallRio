@@ -1,6 +1,6 @@
 import 'dart:io';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/services/packages/export.dart';
 import 'package:wallrio/ui/widgets/export.dart';
 
@@ -25,19 +25,24 @@ class ClearCacheWidget extends StatelessWidget {
       actions: Platform.isIOS
           ? [
               CupertinoDialogAction(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text("Cancel")),
+                onPressed: () => Navigator.pop(context),
+                child: const Text("Cancel"),
+              ),
               CupertinoDialogAction(
-                  isDestructiveAction: true,
-                  onPressed: () => _clear(context),
-                  child: const Text("Clear")),
+                isDestructiveAction: true,
+                onPressed: () => _clear(context),
+                child: const Text("Clear"),
+              ),
             ]
           : [
               FilledButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text("Cancel")),
+                onPressed: () => Navigator.pop(context),
+                child: const Text("Cancel"),
+              ),
               OutlinedButton(
-                  onPressed: () => _clear(context), child: const Text("Clear")),
+                onPressed: () => _clear(context),
+                child: const Text("Clear"),
+              ),
             ],
     );
   }

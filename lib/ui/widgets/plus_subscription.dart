@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
 import 'package:wallrio/services/packages/export.dart';
@@ -39,8 +39,10 @@ class PlusSubscription extends StatelessWidget {
           TextButton(
             onPressed: () =>
                 LaunchUrlWidget.launchEmail("teamshadowsupp@gmail.com"),
-            child: Text("teamshadowsupp@gmail.com",
-                style: Theme.of(context).textTheme.labelSmall),
+            child: Text(
+              "teamshadowsupp@gmail.com",
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
           ),
         ],
       ),
@@ -85,11 +87,13 @@ class PlusSubscription extends StatelessWidget {
         children: [
           _buildPlusFeature(context: context, feature: "Ad-free experience."),
           _buildPlusFeature(
-              context: context,
-              feature:
-                  "Unlock PRO collections (Yearly & Lifetime plans only)."),
+            context: context,
+            feature: "Unlock PRO collections (Yearly & Lifetime plans only).",
+          ),
           _buildPlusFeature(
-              context: context, feature: "Maximum Quality Upto 8k.")
+            context: context,
+            feature: "Maximum Quality Upto 8k.",
+          ),
         ],
       ),
     );
@@ -110,88 +114,99 @@ class PlusSubscription extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Consumer<DarkThemeProvider>(builder: (context, provider, _) {
-                    return GradientText(
-                      " WallRio ",
-                      style: Theme.of(context).textTheme.displayLarge,
-                      colors: gradientColorMap[provider.gradType]!,
-                    );
-                  }),
+                  Consumer<DarkThemeProvider>(
+                    builder: (context, provider, _) {
+                      return GradientText(
+                        " WallRio ",
+                        style: Theme.of(context).textTheme.displayLarge,
+                        colors: gradientColorMap[provider.gradType]!,
+                      );
+                    },
+                  ),
                   Text(
                     "PRO",
-                    style: Theme.of(context)
-                        .textTheme
-                        .displayLarge!
-                        .copyWith(color: whiteColor),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.displayLarge!.copyWith(color: whiteColor),
                   ),
                   const SizedBox(width: 12),
-                  _buildPlusIcon(size: 24)
+                  _buildPlusIcon(size: 24),
                 ],
               ),
               const SizedBox(height: 20),
             ],
           ),
           const Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: EdgeInsets.only(right: 10, top: 10),
-                child: CloseButton(color: whiteColor),
-              ))
+            alignment: Alignment.topRight,
+            child: Padding(
+              padding: EdgeInsets.only(right: 10, top: 10),
+              child: CloseButton(color: whiteColor),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  RadioListTile<String> _buildSubscriptonTile(BuildContext context,
-      {required ProductDetails product, required String activeSubscription}) {
+  RadioListTile<String> _buildSubscriptonTile(
+    BuildContext context, {
+    required ProductDetails product,
+    required String activeSubscription,
+  }) {
     final basePlanId = SubscriptionProvider.androidBasePlanId(product);
-    final periodDescription =
-        SubscriptionProvider.billingPeriodDescription(product);
+    final periodDescription = SubscriptionProvider.billingPeriodDescription(
+      product,
+    );
     final planTitle = basePlanId == null
         ? product.title
         : basePlanId.toLowerCase().contains('year')
-            ? 'Yearly'
-            : basePlanId.toLowerCase().contains('quarter') ||
-                    basePlanId.toLowerCase().contains('qarter')
-                ? 'Quarterly'
-                : basePlanId.toLowerCase().contains('month')
-                    ? 'Monthly'
-                    : product.title;
+        ? 'Yearly'
+        : basePlanId.toLowerCase().contains('quarter') ||
+              basePlanId.toLowerCase().contains('qarter')
+        ? 'Quarterly'
+        : basePlanId.toLowerCase().contains('month')
+        ? 'Monthly'
+        : product.title;
     return RadioListTile(
       value: SubscriptionProvider.selectionId(product),
       // ignore: deprecated_member_use
       groupValue: activeSubscription,
       contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
       // ignore: deprecated_member_use
-      onChanged: (val) =>
-          Provider.of<SubscriptionProvider>(context, listen: false)
-              .buyProduct(product),
+      onChanged: (val) => Provider.of<SubscriptionProvider>(
+        context,
+        listen: false,
+      ).buyProduct(product),
       title: Row(
         children: [
           Expanded(child: Text(planTitle)),
-          Text(Provider.of<SubscriptionProvider>(context, listen: false)
-              .priceOf(product)),
+          Text(
+            Provider.of<SubscriptionProvider>(
+              context,
+              listen: false,
+            ).priceOf(product),
+          ),
         ],
       ),
       isThreeLine: true,
       subtitle: Text(
         basePlanId == null ? product.description : periodDescription,
-        style:
-            Theme.of(context).textTheme.labelSmall!.copyWith(color: blackColor),
+        style: Theme.of(
+          context,
+        ).textTheme.labelSmall!.copyWith(color: blackColor),
       ),
     );
   }
 
-  Row _buildPlusFeature(
-      {required BuildContext context, required String feature}) {
+  Row _buildPlusFeature({
+    required BuildContext context,
+    required String feature,
+  }) {
     return Row(
       children: [
         _buildPlusIcon(size: 16),
         const SizedBox(width: 10),
-        Text(
-          feature,
-          style: Theme.of(context).textTheme.labelMedium,
-        ),
+        Text(feature, style: Theme.of(context).textTheme.labelMedium),
       ],
     );
   }

@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:wallrio/services/export.dart';
 
@@ -67,8 +67,9 @@ class PrimaryBtnWidget extends StatelessWidget {
     // provides that dim; this only removes the ripple animation on top of it.
     final button = Platform.isIOS
         ? Theme(
-            data: Theme.of(context)
-                .copyWith(splashFactory: NoSplash.splashFactory),
+            data: Theme.of(
+              context,
+            ).copyWith(splashFactory: NoSplash.splashFactory),
             child: content,
           )
         : content;
@@ -82,8 +83,12 @@ class PrimaryBtnWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildContent(BuildContext context, bool isDark, Color resolvedColor,
-      ButtonStyle customStyle) {
+  Widget _buildContent(
+    BuildContext context,
+    bool isDark,
+    Color resolvedColor,
+    ButtonStyle customStyle,
+  ) {
     return isLoading
         ? SizedBox(
             width: double.infinity,
@@ -95,7 +100,8 @@ class PrimaryBtnWidget extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                        color: resolvedColor.withValues(alpha: 0.25)),
+                      color: resolvedColor.withValues(alpha: 0.25),
+                    ),
                   ),
                 ),
                 ClipRRect(
@@ -103,16 +109,19 @@ class PrimaryBtnWidget extends StatelessWidget {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: TweenAnimationBuilder<double>(
-                      tween:
-                          Tween(begin: 0, end: (progress ?? 0).clamp(0.0, 1.0)),
+                      tween: Tween(
+                        begin: 0,
+                        end: (progress ?? 0).clamp(0.0, 1.0),
+                      ),
                       duration: const Duration(milliseconds: 250),
                       curve: Curves.easeOutCubic,
                       builder: (context, value, _) => FractionallySizedBox(
                         widthFactor: progress == null ? 0 : value,
                         child: Container(
                           height: 50,
-                          color:
-                              context.appColors.accent.withValues(alpha: 0.9),
+                          color: context.appColors.accent.withValues(
+                            alpha: 0.9,
+                          ),
                         ),
                       ),
                     ),
@@ -125,12 +134,14 @@ class PrimaryBtnWidget extends StatelessWidget {
                     bottom: 0,
                     child: ClipRRect(
                       borderRadius: const BorderRadius.vertical(
-                          bottom: Radius.circular(20)),
+                        bottom: Radius.circular(20),
+                      ),
                       child: LinearProgressIndicator(
                         minHeight: 3,
                         backgroundColor: Colors.transparent,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                            context.appColors.accent),
+                          context.appColors.accent,
+                        ),
                       ),
                     ),
                   ),
@@ -139,43 +150,44 @@ class PrimaryBtnWidget extends StatelessWidget {
                       ? '${(progress!.clamp(0.0, 1.0) * 100).round()}%'
                       : btnText,
                   style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                      color: resolvedColor,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600),
+                    color: resolvedColor,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
           )
         : icon != null
-            ? OutlinedButton.icon(
-                style: customStyle,
-                icon: Container(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  height: 20,
-                  child: icon!,
+        ? OutlinedButton.icon(
+            style: customStyle,
+            icon: Container(
+              padding: const EdgeInsets.only(bottom: 4),
+              height: 20,
+              child: icon!,
+            ),
+            onPressed: _handleTap,
+            label: Text(
+              btnText,
+              maxLines: 1,
+              style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                color: resolvedColor,
+                fontSize: 14,
+              ),
+            ),
+          )
+        : OutlinedButton(
+            style: customStyle,
+            onPressed: _handleTap,
+            child: Center(
+              child: Text(
+                btnText,
+                style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                  color: resolvedColor,
+                  fontSize: 14,
                 ),
-                onPressed: _handleTap,
-                label: Text(
-                  btnText,
-                  maxLines: 1,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium!
-                      .copyWith(color: resolvedColor, fontSize: 14),
-                ),
-              )
-            : OutlinedButton(
-                style: customStyle,
-                onPressed: _handleTap,
-                child: Center(
-                  child: Text(
-                    btnText,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium!
-                        .copyWith(color: resolvedColor, fontSize: 14),
-                  ),
-                ),
-              );
+              ),
+            ),
+          );
   }
 }

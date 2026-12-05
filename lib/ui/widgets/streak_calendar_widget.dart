@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
@@ -27,14 +27,15 @@ class StreakCalendarWidget extends StatelessWidget {
         final streak = progression.currentStreak;
         final reward = provider.todayCheckInReward;
         // Days already completed in the current 7-day cycle.
-        final doneInCycle =
-            streak == 0 ? 0 : (checkedIn ? ((streak - 1) % 7) + 1 : streak % 7);
+        final doneInCycle = streak == 0
+            ? 0
+            : (checkedIn ? ((streak - 1) % 7) + 1 : streak % 7);
 
         final String subtitle = checkedIn
             ? 'Done for today · come back tomorrow'
             : taskDone
-                ? 'Check in now to earn +$reward 💎'
-                : 'Set or save 1 wallpaper to unlock check-in';
+            ? 'Check in now to earn +$reward 💎'
+            : 'Set or save 1 wallpaper to unlock check-in';
 
         final card = Container(
           width: double.infinity,
@@ -63,8 +64,11 @@ class StreakCalendarWidget extends StatelessWidget {
                       color: colors.accent,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.local_fire_department_rounded,
-                        color: Colors.white, size: 24),
+                    child: const Icon(
+                      Icons.local_fire_department_rounded,
+                      color: Colors.white,
+                      size: 24,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -94,11 +98,14 @@ class StreakCalendarWidget extends StatelessWidget {
                     ),
                   ),
                   Tooltip(
-                    message: 'Streak freeze: saves your streak if you miss '
+                    message:
+                        'Streak freeze: saves your streak if you miss '
                         'one day. Refills every 7 days.',
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: colors.accent.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20),
@@ -106,8 +113,11 @@ class StreakCalendarWidget extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.ac_unit_rounded,
-                              size: 13, color: Color(0xFF4FC3F7)),
+                          const Icon(
+                            Icons.ac_unit_rounded,
+                            size: 13,
+                            color: Color(0xFF4FC3F7),
+                          ),
                           const SizedBox(width: 3),
                           Text(
                             '${provider.streakFreezes}',
@@ -152,22 +162,25 @@ class StreakCalendarWidget extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: colors.accent,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                        colors.accent.withValues(alpha: 0.15),
+                    disabledBackgroundColor: colors.accent.withValues(
+                      alpha: 0.15,
+                    ),
                     disabledForegroundColor: colors.textSecondary,
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                   ),
                   child: DiamondText(
                     checkedIn
                         ? '✓ Checked in'
                         : taskDone
-                            ? 'Check in · +$reward 💎'
-                            : 'Save or set a wallpaper first',
+                        ? 'Check in · +$reward 💎'
+                        : 'Save or set a wallpaper first',
                     style: const TextStyle(
-                        fontFamily: appFontFamily,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14),
+                      fontFamily: appFontFamily,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
               ),
@@ -207,8 +220,8 @@ class _DayPill extends StatelessWidget {
             color: done
                 ? colors.accent
                 : (isDark
-                    ? Colors.white.withValues(alpha: 0.06)
-                    : Colors.black.withValues(alpha: 0.05)),
+                      ? Colors.white.withValues(alpha: 0.06)
+                      : Colors.black.withValues(alpha: 0.05)),
             borderRadius: BorderRadius.circular(12),
             border: today ? Border.all(color: colors.accent, width: 2) : null,
           ),

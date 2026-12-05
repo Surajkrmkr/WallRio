@@ -143,8 +143,10 @@ class _UnlockGateSheetState extends State<_UnlockGateSheet> {
     Navigator.push(
       host,
       MaterialPageRoute(
-        builder: (context) =>
-            OnboardingScreen4(source: 'unlock_gate', onComplete: () => Navigator.pop(context)),
+        builder: (context) => OnboardingScreen4(
+          source: 'unlock_gate',
+          onComplete: () => Navigator.pop(context),
+        ),
       ),
     );
   }
@@ -172,7 +174,9 @@ class _UnlockGateSheetState extends State<_UnlockGateSheet> {
         final canAfford = balance >= _cost;
         final adsNeeded = widget.progression.adsNeededFor(widget.kind);
         final adsLeftToday = adsNeeded != null;
-        final nextReward = Economy.adReward(widget.progression.dailyAdViews + 1);
+        final nextReward = Economy.adReward(
+          widget.progression.dailyAdViews + 1,
+        );
         final adsRemainingToday =
             Economy.maxAdsPerDay - widget.progression.dailyAdViews;
         final loadingAd = widget.ads.isRewardedAdLoading;
@@ -197,8 +201,8 @@ class _UnlockGateSheetState extends State<_UnlockGateSheet> {
                 : 'Ads used up',
             hint: adsLeftToday
                 ? (total > 1 && done > 0
-                    ? 'Ad ${done + 1} of $total  ·  +$nextReward 💎'
-                    : '+$nextReward 💎 each')
+                      ? 'Ad ${done + 1} of $total  ·  +$nextReward 💎'
+                      : '+$nextReward 💎 each')
                 : 'Back tomorrow',
             enabled: adsLeftToday,
             loading: loadingAd || (!canAfford && _busy),
@@ -228,8 +232,9 @@ class _UnlockGateSheetState extends State<_UnlockGateSheet> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
             decoration: BoxDecoration(
               color: supportsGlassSheet ? Colors.transparent : sheetColor,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(32)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(32),
+              ),
             ),
             child: SafeArea(
               child: Column(
@@ -251,10 +256,7 @@ class _UnlockGateSheetState extends State<_UnlockGateSheet> {
                   const SizedBox(height: 14),
                   _meter(colors, isDark, balance, missing),
                   const SizedBox(height: 14),
-                  _PrimaryButton(
-                    route: primary,
-                    info: routes[primary]!,
-                  ),
+                  _PrimaryButton(route: primary, info: routes[primary]!),
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -346,7 +348,12 @@ class _UnlockGateSheetState extends State<_UnlockGateSheet> {
   }
 
   /// Balance against cost: how close the user is to unlocking.
-  Widget _meter(AppSemanticColors colors, bool isDark, int balance, int missing) {
+  Widget _meter(
+    AppSemanticColors colors,
+    bool isDark,
+    int balance,
+    int missing,
+  ) {
     final progress = _cost == 0 ? 1.0 : (balance / _cost).clamp(0.0, 1.0);
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),

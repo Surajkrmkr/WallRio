@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
@@ -47,14 +47,19 @@ class ThemeModeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final options = <_ThemeModeOption>[
       _ThemeModeOption(
-          AppThemeMode.system, Icons.brightness_auto_rounded, 'System'),
+        AppThemeMode.system,
+        Icons.brightness_auto_rounded,
+        'System',
+      ),
       _ThemeModeOption(AppThemeMode.light, Icons.light_mode_rounded, 'Light'),
       _ThemeModeOption(AppThemeMode.dark, Icons.dark_mode_rounded, 'Dark'),
     ];
 
     void onSelect(AppThemeMode mode) {
-      final darkThemeProvider =
-          Provider.of<DarkThemeProvider>(context, listen: false);
+      final darkThemeProvider = Provider.of<DarkThemeProvider>(
+        context,
+        listen: false,
+      );
       manager.setMode(mode, syncDarkThemeProvider: darkThemeProvider);
     }
 
@@ -83,9 +88,11 @@ class ThemeModeRow extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    Icon(icon,
-                        size: 22,
-                        color: selected ? colors.accent : colors.textSecondary),
+                    Icon(
+                      icon,
+                      size: 22,
+                      color: selected ? colors.accent : colors.textSecondary,
+                    ),
                     const SizedBox(height: 6),
                     Text(
                       label,
@@ -148,8 +155,8 @@ class BackgroundStyleRow extends StatelessWidget {
                   selected
                       ? Icons.radio_button_checked_rounded
                       : (optionLocked
-                          ? Icons.lock_rounded
-                          : Icons.radio_button_off_rounded),
+                            ? Icons.lock_rounded
+                            : Icons.radio_button_off_rounded),
                   size: 18,
                   color: selected ? colors.accent : colors.textTertiary,
                 ),
@@ -209,8 +216,11 @@ class DynamicAccentTile extends StatelessWidget {
             ? Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.lock_rounded,
-                      size: 16, color: Colors.white54),
+                  const Icon(
+                    Icons.lock_rounded,
+                    size: 16,
+                    color: Colors.white54,
+                  ),
                   const SizedBox(width: 8),
                   toggle,
                 ],

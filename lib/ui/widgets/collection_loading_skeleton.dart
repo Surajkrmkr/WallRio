@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/ui/widgets/shimmer_widget.dart';
 
 /// Shimmer placeholder mirroring the shape of [PremiumCollectionCard] while

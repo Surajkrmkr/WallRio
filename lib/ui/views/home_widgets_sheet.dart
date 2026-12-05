@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/services/export.dart';
 import 'package:wallrio/ui/onboarding/export.dart';
@@ -360,7 +360,7 @@ class _HomeWidgetsSheetState extends State<HomeWidgetsSheet>
                                 ? Image.file(
                                     File(thumbPath),
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Icon(
+                                    errorBuilder: (_, _, _) => Icon(
                                         spec.icon,
                                         color: colors.textTertiary,
                                         size: 18),

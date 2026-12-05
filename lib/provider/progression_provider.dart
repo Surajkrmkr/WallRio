@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/services/economy.dart';
 import 'package:wallrio/services/streak_reminder.dart';

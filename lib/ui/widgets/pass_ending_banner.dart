@@ -1,11 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wallrio/model/user_profile_model.dart';
 import 'package:wallrio/services/export.dart';
 import 'package:wallrio/services/premium/pass_lifecycle.dart';
-import 'package:wallrio/services/purchase_analytics.dart';
 
 /// A quiet strip on the home screen for the last 3 days of a pass:
 /// "Your Pro ends in 2 days". It only informs. Google will not sell the same
@@ -122,8 +121,11 @@ class _PassEndingBannerState extends State<PassEndingBanner> {
             ),
             IconButton(
               onPressed: _close,
-              icon: Icon(Icons.close_rounded,
-                  size: 18, color: colors.textSecondary),
+              icon: Icon(
+                Icons.close_rounded,
+                size: 18,
+                color: colors.textSecondary,
+              ),
               tooltip: 'Close',
             ),
           ],

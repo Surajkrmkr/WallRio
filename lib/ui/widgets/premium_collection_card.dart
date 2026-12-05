@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/ui/widgets/image_widget.dart';
@@ -10,8 +10,11 @@ class PremiumCollectionCard extends StatelessWidget {
   final Collections collection;
   final VoidCallback onTap;
 
-  const PremiumCollectionCard(
-      {super.key, required this.collection, required this.onTap});
+  const PremiumCollectionCard({
+    super.key,
+    required this.collection,
+    required this.onTap,
+  });
 
   bool _hasAccessToCollection(BuildContext context) {
     if (UserProfile.hasCollectionAccess) return true;
@@ -21,25 +24,26 @@ class PremiumCollectionCard extends StatelessWidget {
     final shortId = collection.productId.split('.').last;
     final isPurchased =
         subProvider.purchasedCollections.contains(collection.productId) ||
-            subProvider.purchasedCollections.contains(shortId);
+        subProvider.purchasedCollections.contains(shortId);
     return isRedeemed || isPurchased;
   }
 
   String? _unlockPrice(BuildContext context, {bool listen = true}) {
-    final subProvider =
-        Provider.of<SubscriptionProvider>(context, listen: listen);
+    final subProvider = Provider.of<SubscriptionProvider>(
+      context,
+      listen: listen,
+    );
     final String shortId = collection.productId.split('.').last;
     final fullProductId =
         collection.productId.startsWith('com.wallrio.collection.')
-            ? collection.productId
-            : 'com.wallrio.collection.${collection.productId}';
+        ? collection.productId
+        : 'com.wallrio.collection.${collection.productId}';
     final product = subProvider.products.cast<dynamic>().firstWhere(
-        (p) =>
-            p != null &&
-            (p.id == fullProductId ||
-                p.id == shortId ||
-                p.id.endsWith(shortId)),
-        orElse: () => null);
+      (p) =>
+          p != null &&
+          (p.id == fullProductId || p.id == shortId || p.id.endsWith(shortId)),
+      orElse: () => null,
+    );
     return product?.price;
   }
 
@@ -102,8 +106,9 @@ class PremiumCollectionCard extends StatelessWidget {
                     GestureDetector(
                       onTap: () {
                         final subProvider = Provider.of<SubscriptionProvider>(
-                            context,
-                            listen: false);
+                          context,
+                          listen: false,
+                        );
                         subProvider.buyProductById(collection.productId);
                       },
                       child: _buildBadge(context, unlockPrice ?? 'Unlock'),
@@ -152,8 +157,11 @@ class PremiumCollectionCard extends StatelessWidget {
         color: context.appColors.accent.withValues(alpha: 0.15),
         shape: BoxShape.circle,
       ),
-      child:
-          Icon(Icons.check_rounded, color: context.appColors.accent, size: 16),
+      child: Icon(
+        Icons.check_rounded,
+        color: context.appColors.accent,
+        size: 16,
+      ),
     );
   }
 
@@ -172,9 +180,10 @@ class PremiumCollectionCard extends StatelessWidget {
           Text(
             unlockPrice,
             style: const TextStyle(
-                color: Colors.black,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w800),
+              color: Colors.black,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ],
       ),

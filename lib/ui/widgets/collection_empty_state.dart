@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/services/theme_data.dart';
 import 'package:wallrio/services/app_theme_tokens.dart';
 
@@ -35,14 +35,20 @@ class CollectionEmptyState extends StatelessWidget {
             Text(
               "No collections yet",
               style: TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.w800, color: fg),
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: fg,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               message,
               textAlign: TextAlign.center,
               style: TextStyle(
-                  fontSize: 13, color: fg.withValues(alpha: 0.5), height: 1.4),
+                fontSize: 13,
+                color: fg.withValues(alpha: 0.5),
+                height: 1.4,
+              ),
             ),
           ],
         ),

@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/services/packages/export.dart';
 
 class ToastWidget {
@@ -16,7 +16,10 @@ class ToastWidget {
       if (context != null) {
         try {
           CNToast.show(
-              context: context, message: msg, position: CNToastPosition.top);
+            context: context,
+            message: msg,
+            position: CNToastPosition.top,
+          );
           return;
         } catch (_) {}
         try {
@@ -33,11 +36,12 @@ class ToastWidget {
       return;
     }
     Fluttertoast.showToast(
-        msg: msg,
-        toastLength: Toast.LENGTH_SHORT,
-        gravity: ToastGravity.BOTTOM,
-        backgroundColor: Colors.black,
-        textColor: Colors.white,
-        fontSize: 16.0);
+      msg: msg,
+      toastLength: Toast.LENGTH_SHORT,
+      gravity: ToastGravity.BOTTOM,
+      backgroundColor: Colors.black,
+      textColor: Colors.white,
+      fontSize: 16.0,
+    );
   }
 }

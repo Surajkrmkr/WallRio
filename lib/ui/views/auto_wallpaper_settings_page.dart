@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:auto_start_flutter/auto_start_flutter.dart';
 import 'package:wallrio/model/export.dart';
@@ -357,9 +357,10 @@ class _AutoWallpaperSettingsPageState extends State<AutoWallpaperSettingsPage>
                 : Colors.orange.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-                color: healthy
-                    ? const Color(0xFF37C3A3).withValues(alpha: 0.2)
-                    : Colors.orange.withValues(alpha: 0.2)),
+              color: healthy
+                  ? const Color(0xFF37C3A3).withValues(alpha: 0.2)
+                  : Colors.orange.withValues(alpha: 0.2),
+            ),
           ),
           child: Row(
             children: [
@@ -388,8 +389,11 @@ class _AutoWallpaperSettingsPageState extends State<AutoWallpaperSettingsPage>
                 ),
               ),
               if (!healthy)
-                const Icon(Icons.chevron_right_rounded,
-                    size: 18, color: Colors.orange),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: Colors.orange,
+                ),
             ],
           ),
         ),
@@ -397,8 +401,11 @@ class _AutoWallpaperSettingsPageState extends State<AutoWallpaperSettingsPage>
     );
   }
 
-  Widget _sectionTitle(BuildContext context, String title,
-      {bool isPro = false}) {
+  Widget _sectionTitle(
+    BuildContext context,
+    String title, {
+    bool isPro = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(left: 0, bottom: 10),
       child: Row(
@@ -415,9 +422,9 @@ class _AutoWallpaperSettingsPageState extends State<AutoWallpaperSettingsPage>
           Text(
             title,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                ),
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+            ),
           ),
           if (isPro) ...[
             const SizedBox(width: 8),
@@ -430,9 +437,10 @@ class _AutoWallpaperSettingsPageState extends State<AutoWallpaperSettingsPage>
               child: const Text(
                 'PRO',
                 style: TextStyle(
-                    fontSize: 8,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white),
+                  fontSize: 8,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],
@@ -451,9 +459,10 @@ class _AutoWallpaperSettingsPageState extends State<AutoWallpaperSettingsPage>
           Text(
             text,
             style: TextStyle(
-                fontSize: 10,
-                color: Colors.orange[300],
-                fontWeight: FontWeight.w600),
+              fontSize: 10,
+              color: Colors.orange[300],
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -479,14 +488,12 @@ class _AutoWallpaperSettingsPageState extends State<AutoWallpaperSettingsPage>
         child: Text(
           title,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-                color: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.color
-                    ?.withValues(alpha: 0.7),
-              ),
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+            color: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
+          ),
         ),
       ),
     );
@@ -525,10 +532,13 @@ class _AutoWallpaperSettingsPageState extends State<AutoWallpaperSettingsPage>
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 0,
+                    vertical: 8,
+                  ),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   showCheckmark: false,
                   side: BorderSide.none,
                 ),
@@ -547,21 +557,23 @@ class _AutoWallpaperSettingsPageState extends State<AutoWallpaperSettingsPage>
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Column(
-        children: rows,
-      ),
+      child: Column(children: rows),
     );
   }
 
-  Widget _buildSourceExpansion(BuildContext context,
-      {required String title,
-      required int count,
-      required List<Widget> children}) {
+  Widget _buildSourceExpansion(
+    BuildContext context, {
+    required String title,
+    required int count,
+    required List<Widget> children,
+  }) {
     return ExpansionTile(
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       title: Text(title, style: Theme.of(context).textTheme.titleMedium),
-      subtitle: Text('$count selected',
-          style: Theme.of(context).textTheme.labelSmall),
+      subtitle: Text(
+        '$count selected',
+        style: Theme.of(context).textTheme.labelSmall,
+      ),
       childrenPadding: EdgeInsets.zero,
       tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
       children: children,
@@ -616,7 +628,7 @@ class _AutoWallpaperSettingsPageState extends State<AutoWallpaperSettingsPage>
     final shortId = collection.productId.split('.').last;
     final isPurchased =
         subProvider.purchasedCollections.contains(collection.productId) ||
-            subProvider.purchasedCollections.contains(shortId);
+        subProvider.purchasedCollections.contains(shortId);
     return isRedeemed || isPurchased;
   }
 
@@ -655,13 +667,17 @@ class _AutoWallpaperSettingsPageState extends State<AutoWallpaperSettingsPage>
               itemBuilder: (context, index) {
                 final collection = collections[index];
                 return ListTile(
-                  title: Text(collection.name,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: Colors.grey)),
-                  trailing: const Icon(Icons.lock_outline_rounded,
-                      size: 18, color: Colors.grey),
+                  title: Text(
+                    collection.name,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.copyWith(color: Colors.grey),
+                  ),
+                  trailing: const Icon(
+                    Icons.lock_outline_rounded,
+                    size: 18,
+                    color: Colors.grey,
+                  ),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 24),
                   dense: true,
                   onTap: () {
@@ -696,13 +712,17 @@ class _AutoWallpaperSettingsPageState extends State<AutoWallpaperSettingsPage>
           return Opacity(
             opacity: isUnlocked ? 1.0 : 0.5,
             child: CheckboxListTile(
-              title: Text(collection.name,
-                  style: Theme.of(context).textTheme.bodyMedium),
+              title: Text(
+                collection.name,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
               secondary: isUnlocked
                   ? null
-                  : Icon(Icons.lock_outline_rounded,
+                  : Icon(
+                      Icons.lock_outline_rounded,
                       size: 18,
-                      color: Theme.of(context).textTheme.bodyMedium?.color),
+                      color: Theme.of(context).textTheme.bodyMedium?.color,
+                    ),
               value: isSelected,
               onChanged: isUnlocked ? (_) => onToggle(collection.name) : null,
               activeColor: const Color(0xFF37C3A3),

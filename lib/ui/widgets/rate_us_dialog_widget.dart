@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/services/theme_data.dart';
 import 'package:wallrio/services/app_theme_tokens.dart';
 
@@ -17,8 +17,9 @@ class RateUsDialog extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? bgDark2Color : Colors.white;
     final titleColor = isDark ? Colors.white : const Color(0xFF1A1D26);
-    final subtitleColor =
-        isDark ? Colors.grey.shade400 : const Color(0xFF3A3D4A);
+    final subtitleColor = isDark
+        ? Colors.grey.shade400
+        : const Color(0xFF3A3D4A);
 
     final btnBg = isDark ? context.appColors.accent : const Color(0xFF191C26);
     final btnTextColor = isDark ? Colors.black : Colors.white;
@@ -27,9 +28,7 @@ class RateUsDialog extends StatelessWidget {
       backgroundColor: cardBg,
       elevation: 10,
       shadowColor: Colors.black.withValues(alpha: 0.3),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(28),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       child: Container(
         width: 320,
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
@@ -150,18 +149,10 @@ class _GoldenStar extends StatelessWidget {
         return const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFFFFE082),
-            Color(0xFFFFB300),
-            Color(0xFFFF8F00),
-          ],
+          colors: [Color(0xFFFFE082), Color(0xFFFFB300), Color(0xFFFF8F00)],
         ).createShader(bounds);
       },
-      child: Icon(
-        Icons.star_rounded,
-        size: size,
-        color: Colors.amber,
-      ),
+      child: Icon(Icons.star_rounded, size: size, color: Colors.amber),
     );
   }
 }

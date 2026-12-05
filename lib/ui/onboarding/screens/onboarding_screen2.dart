@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
@@ -66,31 +66,37 @@ class _OnboardingScreen2State extends State<OnboardingScreen2>
   Widget build(BuildContext context) {
     final isTablet = ResponsiveHelper.isTablet(context);
 
-    return Consumer<WallRio>(builder: (context, wallRio, _) {
-      final hasWalls = wallRio.originalWallList.isNotEmpty;
-      final walls =
-          hasWalls ? wallRio.originalWallList.take(24).toList() : <Walls>[];
+    return Consumer<WallRio>(
+      builder: (context, wallRio, _) {
+        final hasWalls = wallRio.originalWallList.isNotEmpty;
+        final walls = hasWalls
+            ? wallRio.originalWallList.take(24).toList()
+            : <Walls>[];
 
-      return Container(
-        color: Colors.black,
-        child: Column(
-          children: [
-            Expanded(
-              flex: isTablet ? 70 : 62,
-              child: _buildGridSection(walls, hasWalls, context),
-            ),
-            Expanded(
-              flex: isTablet ? 30 : 38,
-              child: _buildBottomSection(context),
-            ),
-          ],
-        ),
-      );
-    });
+        return Container(
+          color: Colors.black,
+          child: Column(
+            children: [
+              Expanded(
+                flex: isTablet ? 70 : 62,
+                child: _buildGridSection(walls, hasWalls, context),
+              ),
+              Expanded(
+                flex: isTablet ? 30 : 38,
+                child: _buildBottomSection(context),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildGridSection(
-      List<Walls> walls, bool hasWalls, BuildContext context) {
+    List<Walls> walls,
+    bool hasWalls,
+    BuildContext context,
+  ) {
     final isTablet = ResponsiveHelper.isTablet(context);
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/ui/widgets/simple_banner_ad_widget.dart';
@@ -81,10 +81,7 @@ class _InlineBannerAdWidgetState extends State<InlineBannerAdWidget>
           child: SizedBox(
             width: adWidth,
             height: adHeight,
-            child: AdWidget(
-              key: ValueKey(bannerAd.hashCode),
-              ad: bannerAd!,
-            ),
+            child: AdWidget(key: ValueKey(bannerAd.hashCode), ad: bannerAd!),
           ),
         ),
       ),

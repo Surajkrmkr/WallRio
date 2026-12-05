@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:flutter/services.dart';
 import 'package:wallrio/provider/export.dart';
@@ -194,7 +194,10 @@ class SliverAppBarWidget extends StatelessWidget {
             final nav = Navigator.of(context);
             nav.push(
               MaterialPageRoute(
-                builder: (_) => OnboardingScreen4(source: 'app_bar', onComplete: () => nav.pop()),
+                builder: (_) => OnboardingScreen4(
+                  source: 'app_bar',
+                  onComplete: () => nav.pop(),
+                ),
               ),
             );
           },

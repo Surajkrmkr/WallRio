@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:auto_start_flutter/auto_start_flutter.dart';
 import 'package:wallrio/services/app_theme_tokens.dart';
@@ -15,7 +15,8 @@ class BackgroundReliabilityDialog extends StatefulWidget {
 }
 
 class _BackgroundReliabilityDialogState
-    extends State<BackgroundReliabilityDialog> with WidgetsBindingObserver {
+    extends State<BackgroundReliabilityDialog>
+    with WidgetsBindingObserver {
   bool _isAutoStartAvailable = false;
   bool _hasClickedAutoStart = false;
   bool _isBatteryOptimizationDisabled = false;
@@ -63,16 +64,14 @@ class _BackgroundReliabilityDialogState
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Center(
-          child: CircularProgressIndicator(color: context.appColors.accent));
+        child: CircularProgressIndicator(color: context.appColors.accent),
+      );
     }
 
     return SimpleDialog(
       title: const Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text("Boost Reliability"),
-          CloseButton(),
-        ],
+        children: [Text("Boost Reliability"), CloseButton()],
       ),
       contentPadding: const EdgeInsets.all(20),
       children: [
@@ -81,10 +80,9 @@ class _BackgroundReliabilityDialogState
         Text(
           'Wallpapers change most reliably when these system settings are adjusted:',
           textAlign: TextAlign.center,
-          style: Theme.of(context)
-              .textTheme
-              .labelSmall
-              ?.copyWith(fontSize: 14, height: 1.4),
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall?.copyWith(fontSize: 14, height: 1.4),
         ),
         const SizedBox(height: 24),
         if (_isAutoStartAvailable) ...[
@@ -138,8 +136,8 @@ class _BackgroundReliabilityDialogState
           color: isCompleted
               ? context.appColors.accent.withValues(alpha: 0.05)
               : (isDarkMode
-                  ? Colors.white.withValues(alpha: 0.05)
-                  : Colors.black.withValues(alpha: 0.05)),
+                    ? Colors.white.withValues(alpha: 0.05)
+                    : Colors.black.withValues(alpha: 0.05)),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isCompleted
@@ -156,8 +154,8 @@ class _BackgroundReliabilityDialogState
                 color: isCompleted
                     ? context.appColors.accent
                     : (isDarkMode
-                        ? Colors.white.withValues(alpha: 0.1)
-                        : Colors.black.withValues(alpha: 0.1)),
+                          ? Colors.white.withValues(alpha: 0.1)
+                          : Colors.black.withValues(alpha: 0.1)),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -176,17 +174,16 @@ class _BackgroundReliabilityDialogState
                   Text(
                     title,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontSize: 15,
-                          color: isCompleted ? context.appColors.accent : null,
-                        ),
+                      fontSize: 15,
+                      color: isCompleted ? context.appColors.accent : null,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     isCompleted ? 'Configuration Complete' : description,
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelSmall
-                        ?.copyWith(fontSize: 12),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelSmall?.copyWith(fontSize: 12),
                   ),
                 ],
               ),

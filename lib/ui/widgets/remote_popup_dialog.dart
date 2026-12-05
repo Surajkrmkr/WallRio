@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/services/export.dart';
 import 'package:wallrio/services/packages/export.dart';
@@ -17,8 +17,9 @@ class RemotePopupDialog extends StatelessWidget {
         ? Colors.white.withValues(alpha: 0.12)
         : const Color(0xFFE5E7EB);
     final titleColor = isDarkMode ? Colors.white : const Color(0xFF111827);
-    final descriptionColor =
-        isDarkMode ? Colors.white70 : const Color(0xFF4B5563);
+    final descriptionColor = isDarkMode
+        ? Colors.white70
+        : const Color(0xFF4B5563);
     final notNowColor = isDarkMode ? Colors.white60 : const Color(0xFF6B7280);
     final shadowColor = isDarkMode
         ? Colors.black.withValues(alpha: 0.55)
@@ -36,10 +37,7 @@ class RemotePopupDialog extends StatelessWidget {
             decoration: BoxDecoration(
               color: dialogBg,
               borderRadius: BorderRadius.circular(26),
-              border: Border.all(
-                color: borderColor,
-                width: 1,
-              ),
+              border: Border.all(color: borderColor, width: 1),
               boxShadow: [
                 BoxShadow(
                   color: shadowColor,

@@ -111,7 +111,9 @@ class _DropoffCountdownBannerState extends State<DropoffCountdownBanner> {
       decoration: BoxDecoration(
         color: const Color(0xFFFF6B35).withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFF6B35).withValues(alpha: 0.5)),
+        border: Border.all(
+          color: const Color(0xFFFF6B35).withValues(alpha: 0.5),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

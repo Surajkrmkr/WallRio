@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/pages.dart';
@@ -32,6 +32,9 @@ class _NavigationPageState extends State<NavigationPage>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   Timer _timer = Timer(Duration.zero, () {});
   bool _showPromoBanner = false;
+
+  /// True once Explore is scrolled past its offer banner.
+  bool _scrolledDown = false;
   static const String _promoDismissKey = 'promo_banner_dismissed_date';
   final Set<int> _visitedTabs = {0};
   int _shownTab = 0;
@@ -271,6 +274,13 @@ class _NavigationPageState extends State<NavigationPage>
             body: NotificationListener<ScrollNotification>(
               onNotification: (ScrollNotification notification) {
                 if (notification is ScrollUpdateNotification) {
+                  if (notification.metrics.axis == Axis.vertical &&
+                      provider.index == 0) {
+                    final down = notification.metrics.pixels > 260;
+                    if (down != _scrolledDown) {
+                      setState(() => _scrolledDown = down);
+                    }
+                  }
                   if (notification.metrics.pixels >=
                       notification.metrics.maxScrollExtent - 500) {
                     Provider.of<WallRio>(context, listen: false).loadMore();
@@ -605,7 +615,9 @@ class _NavigationPageState extends State<NavigationPage>
         int discount = 0;
         if (plan != null && product != null && plan.actualPrice > 0) {
           discount =
-              ((plan.actualPrice - subProvider.rawPriceOf(product)) / plan.actualPrice * 100)
+              ((plan.actualPrice - subProvider.rawPriceOf(product)) /
+                      plan.actualPrice *
+                      100)
                   .round()
                   .abs();
         }
@@ -627,8 +639,10 @@ class _NavigationPageState extends State<NavigationPage>
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) =>
-                    OnboardingScreen4(source: 'nav_promo', onComplete: () => Navigator.pop(context)),
+                builder: (_) => OnboardingScreen4(
+                  source: 'nav_promo',
+                  onComplete: () => Navigator.pop(context),
+                ),
               ),
             ),
             child: ClipRRect(

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
@@ -637,21 +637,21 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
   }
 
   Widget _offerBadge(String text) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-        decoration: BoxDecoration(
-          color: const Color(0xFF37C3A3).withValues(alpha: 0.2),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Text(
-          text,
-          style: const TextStyle(
-            color: Color(0xFF37C3A3),
-            fontSize: 9,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.5,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+    decoration: BoxDecoration(
+      color: const Color(0xFF37C3A3).withValues(alpha: 0.2),
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: Color(0xFF37C3A3),
+        fontSize: 9,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 0.5,
+      ),
+    ),
+  );
 
   Widget _buildOtherPlans(List<SubscriptionPlan> plans) {
     return Consumer<SubscriptionProvider>(
@@ -664,7 +664,9 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
                       !p.id.contains('collection') &&
                       !(Platform.isAndroid &&
                           PassAccess.passesOnly &&
-                          p.id == SubscriptionProvider.androidSubscriptionProductId),
+                          p.id ==
+                              SubscriptionProvider
+                                  .androidSubscriptionProductId),
                 )
                 .toList()
               ..sort(
@@ -781,15 +783,15 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
                   color: isLimitedOffer
                       ? _offerColor.withValues(alpha: isSelected ? 0.16 : 0.08)
                       : isSelected
-                          ? context.appColors.accent.withValues(alpha: 0.12)
-                          : _textColor.withValues(alpha: 0.04),
+                      ? context.appColors.accent.withValues(alpha: 0.12)
+                      : _textColor.withValues(alpha: 0.04),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: isLimitedOffer
                         ? _offerColor.withValues(alpha: isSelected ? 1 : 0.6)
                         : isSelected
-                            ? context.appColors.accent.withValues(alpha: 0.6)
-                            : Colors.transparent,
+                        ? context.appColors.accent.withValues(alpha: 0.6)
+                        : Colors.transparent,
                     width: isLimitedOffer ? 2 : 1.5,
                   ),
                 ),
@@ -831,8 +833,7 @@ class _OnboardingScreen4State extends State<OnboardingScreen4> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        if (isOfferPass &&
-                            subProvider.dropoffPassOffer != null)
+                        if (isOfferPass && subProvider.dropoffPassOffer != null)
                           Text(
                             subProvider.dropoffPassOffer!.regular.price,
                             style: TextStyle(

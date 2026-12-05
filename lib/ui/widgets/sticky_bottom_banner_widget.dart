@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/ui/widgets/simple_banner_ad_widget.dart';
@@ -47,11 +47,7 @@ class _StickyBottomBannerWidgetState extends State<StickyBottomBannerWidget>
     final double adHeight = bannerAd!.size.height.toDouble();
 
     return Container(
-      margin: const EdgeInsets.only(
-        left: 12,
-        right: 12,
-        bottom: 8,
-      ),
+      margin: const EdgeInsets.only(left: 12, right: 12, bottom: 8),
       child: Center(
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20),
@@ -70,8 +66,9 @@ class _StickyBottomBannerWidgetState extends State<StickyBottomBannerWidget>
               ),
               boxShadow: [
                 BoxShadow(
-                  color:
-                      Colors.black.withValues(alpha: isDarkMode ? 0.20 : 0.08),
+                  color: Colors.black.withValues(
+                    alpha: isDarkMode ? 0.20 : 0.08,
+                  ),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
@@ -80,10 +77,7 @@ class _StickyBottomBannerWidgetState extends State<StickyBottomBannerWidget>
             child: SizedBox(
               width: adWidth,
               height: adHeight,
-              child: AdWidget(
-                key: ValueKey(bannerAd.hashCode),
-                ad: bannerAd!,
-              ),
+              child: AdWidget(key: ValueKey(bannerAd.hashCode), ad: bannerAd!),
             ),
           ),
         ),

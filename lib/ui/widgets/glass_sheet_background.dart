@@ -1,5 +1,5 @@
 import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Whether the real Liquid Glass rendering is available (iOS/macOS 26+).
 /// Bottom sheet content widgets use this to decide whether to punch a
@@ -17,8 +17,11 @@ bool get supportsGlassSheet => PlatformVersion.supportsLiquidGlass;
 /// here the glass container IS the sheet's own background, so there's
 /// nothing to protect against — leaving it on risks the container hiding
 /// itself and rendering fully transparent.
-Widget glassSheetBackground(Widget child,
-    {required Color tint, double cornerRadius = 32}) {
+Widget glassSheetBackground(
+  Widget child, {
+  required Color tint,
+  double cornerRadius = 32,
+}) {
   if (!PlatformVersion.supportsLiquidGlass) return child;
   return LiquidGlassContainer(
     autoHideOnModal: false,

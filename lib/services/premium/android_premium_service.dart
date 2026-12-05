@@ -45,6 +45,13 @@ class AndroidPremiumService implements PremiumService {
   @override
   Stream<bool> get successPurchasedStream => _successPurchased.stream;
 
+  /// Emits the product the user backed out of on the Play purchase sheet.
+  final PublishSubject<String> _canceled = PublishSubject<String>();
+  Stream<String> get purchaseCanceledStream => _canceled.stream;
+
+  // Play reports a cancelled checkout without a product id, so keep our own.
+  String? _launchedId;
+
   @override
   String get subscriptionDaysLeft => _playExpiryEstimate == null
       ? _subscriptionDaysLeft

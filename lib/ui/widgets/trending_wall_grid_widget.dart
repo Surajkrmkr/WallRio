@@ -1,8 +1,10 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:wallrio/services/premium/pro_cards.dart';
+import 'package:wallrio/ui/widgets/pro_card.dart';
 import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
@@ -14,31 +16,34 @@ class TrendingWallGridWidget extends StatelessWidget {
   final bool isActionGrid;
   // 0 = All, 1 = Free, 2 = Pro (only used when isActionGrid is false)
   final int filterIndex;
-  const TrendingWallGridWidget(
-      {super.key,
-      this.isShuffled = false,
-      this.isActionGrid = false,
-      this.filterIndex = 0});
+  const TrendingWallGridWidget({
+    super.key,
+    this.isShuffled = false,
+    this.isActionGrid = false,
+    this.filterIndex = 0,
+  });
 
   void _onLongPressHandler(BuildContext context, dynamic model) {
     CNBottomSheet.show(
-        context: context,
-        enableDrag: true,
-        isScrollControlled: true,
-        isDismissible: true,
-        showDragHandle: Platform.isIOS,
-        backgroundColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(25))),
-        builder: (context) => ImageBottomSheet(wallModel: model));
+      context: context,
+      enableDrag: true,
+      isScrollControlled: true,
+      isDismissible: true,
+      showDragHandle: Platform.isIOS,
+      backgroundColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+      ),
+      builder: (context) => ImageBottomSheet(wallModel: model),
+    );
   }
 
   void _onTapHandler(BuildContext context, dynamic model) {
-    Navigator.push(
-        context,
-        WallpaperRoute.pager(
-            items: _resolveWalls(Provider.of<WallRio>(context, listen: false)),
-            initial: model));
+    WallpaperRoute.open(
+      context,
+      items: _resolveWalls(Provider.of<WallRio>(context, listen: false)),
+      initial: model,
+    );
   }
 
   List<Walls> _resolveWalls(WallRio provider) {
@@ -48,12 +53,14 @@ class TrendingWallGridWidget extends StatelessWidget {
     } else {
       switch (filterIndex) {
         case 1:
-          fullList =
-              provider.originalWallList.where((w) => !w.isPremium).toList();
+          fullList = provider.originalWallList
+              .where((w) => !w.isPremium)
+              .toList();
           break;
         case 2:
-          fullList =
-              provider.originalWallList.where((w) => w.isPremium).toList();
+          fullList = provider.originalWallList
+              .where((w) => w.isPremium)
+              .toList();
           break;
         default:
           fullList = provider.originalWallList;
@@ -65,7 +72,10 @@ class TrendingWallGridWidget extends StatelessWidget {
 
   // Builds grid rows where every element is a Wall or a LiveWallpaper.
   List<List<dynamic>> _buildItemList(
-      List<Walls> walls, int columnsCount, List<LiveWallpaper> lives) {
+    List<Walls> walls,
+    int columnsCount,
+    List<LiveWallpaper> lives,
+  ) {
     final allGridItems = <dynamic>[];
     // Session-stable seed keeps live tiles in place while paging/rebuilding.
     final rng = Random(_liveSeed);
@@ -95,7 +105,10 @@ class TrendingWallGridWidget extends StatelessWidget {
   }
 
   List<dynamic> _buildFeedItems(
-      List<Walls> walls, int columnsCount, List<LiveWallpaper> lives) {
+    List<Walls> walls,
+    int columnsCount,
+    List<LiveWallpaper> lives,
+  ) {
     final rows = _buildItemList(walls, columnsCount, lives);
     final feed = <dynamic>[];
     for (int i = 0; i < rows.length; i++) {
@@ -184,12 +197,13 @@ class TrendingWallGridWidget extends StatelessWidget {
               }
 
               return AppearAnimation(
-                  child: _buildWallRow(row, columnsCount, context));
-            },
+                child: _buildWallRow(row, columnsCount, context),
+              );
+            }),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   Widget _buildFeaturedRow(List<Walls> rowWalls, BuildContext context) {
@@ -204,8 +218,12 @@ class TrendingWallGridWidget extends StatelessWidget {
               // Left: Large Featured
               Expanded(
                 flex: 2,
-                child: _buildImgUI(rowWalls[0], context,
-                    isFeatured: true, rank: 1),
+                child: _buildImgUI(
+                  rowWalls[0],
+                  context,
+                  isFeatured: true,
+                  rank: 1,
+                ),
               ),
               const SizedBox(width: 10),
               // Right: Two Small Featured
@@ -216,16 +234,24 @@ class TrendingWallGridWidget extends StatelessWidget {
                     Expanded(
                       child: AspectRatio(
                         aspectRatio: 0.55,
-                        child: _buildImgUI(rowWalls[1], context,
-                            isSmallFeatured: true, rank: 2),
+                        child: _buildImgUI(
+                          rowWalls[1],
+                          context,
+                          isSmallFeatured: true,
+                          rank: 2,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 10),
                     Expanded(
                       child: AspectRatio(
                         aspectRatio: 0.55,
-                        child: _buildImgUI(rowWalls[2], context,
-                            isSmallFeatured: true, rank: 3),
+                        child: _buildImgUI(
+                          rowWalls[2],
+                          context,
+                          isSmallFeatured: true,
+                          rank: 3,
+                        ),
                       ),
                     ),
                   ],
@@ -240,7 +266,10 @@ class TrendingWallGridWidget extends StatelessWidget {
   }
 
   Widget _buildWallRow(
-      List<dynamic> rowItems, int columnsCount, BuildContext context) {
+    List<dynamic> rowItems,
+    int columnsCount,
+    BuildContext context,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
@@ -269,12 +298,12 @@ class TrendingWallGridWidget extends StatelessWidget {
         tag: 'live_${item.id}',
         child: LiveWallCard(
           wall: item,
-          onTap: () => Navigator.push(
+          onTap: () => WallpaperRoute.open(
             context,
-            WallpaperRoute.pager(
-                items: _resolveLives(
-                    Provider.of<LiveWallpaperProvider>(context, listen: false)),
-                initial: item),
+            items: _resolveLives(
+              Provider.of<LiveWallpaperProvider>(context, listen: false),
+            ),
+            initial: item,
           ),
         ),
       );
@@ -284,8 +313,13 @@ class TrendingWallGridWidget extends StatelessWidget {
     );
   }
 
-  Hero _buildImgUI(Walls wall, BuildContext context,
-      {bool isFeatured = false, bool isSmallFeatured = false, int? rank}) {
+  Hero _buildImgUI(
+    Walls wall,
+    BuildContext context, {
+    bool isFeatured = false,
+    bool isSmallFeatured = false,
+    int? rank,
+  }) {
     return Hero(
       tag: wall.url,
       child: ClipRRect(
@@ -330,8 +364,10 @@ class TrendingWallGridWidget extends StatelessWidget {
                 top: isFeatured ? 16 : 10,
                 left: isFeatured ? 16 : 10,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     gradient: _getRankGradient(rank),
                     borderRadius: BorderRadius.circular(20),
@@ -346,11 +382,7 @@ class TrendingWallGridWidget extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        _getRankIcon(rank),
-                        color: Colors.white,
-                        size: 14,
-                      ),
+                      Icon(_getRankIcon(rank), color: Colors.white, size: 14),
                       const SizedBox(width: 4),
                       Text(
                         rank.toString(),

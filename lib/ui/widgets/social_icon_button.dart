@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 class SocialIconButton extends StatelessWidget {
@@ -45,9 +45,7 @@ class SocialIconButton extends StatelessWidget {
           customBorder: const CircleBorder(),
           child: Tooltip(
             message: tooltip,
-            child: Center(
-              child: icon,
-            ),
+            child: Center(child: icon),
           ),
         ),
       ),

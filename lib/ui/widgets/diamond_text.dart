@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const Color kDiamondColor = Color(0xFF4FC3F7);
 
@@ -24,8 +24,14 @@ class DiamondIcon extends StatelessWidget {
 
 /// Text where every "💎" is rendered as an inline [DiamondIcon].
 class DiamondText extends StatelessWidget {
-  const DiamondText(this.text,
-      {super.key, this.style, this.maxLines, this.overflow, this.textAlign});
+  const DiamondText(
+    this.text, {
+    super.key,
+    this.style,
+    this.maxLines,
+    this.overflow,
+    this.textAlign,
+  });
 
   final String text;
   final TextStyle? style;
@@ -39,16 +45,18 @@ class DiamondText extends StatelessWidget {
     final size = (effective.fontSize ?? 14) * 1.05;
     final parts = text.split('💎');
     return Text.rich(
-      TextSpan(children: [
-        for (int i = 0; i < parts.length; i++) ...[
-          TextSpan(text: parts[i]),
-          if (i < parts.length - 1)
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: DiamondIcon(size: size),
-            ),
+      TextSpan(
+        children: [
+          for (int i = 0; i < parts.length; i++) ...[
+            TextSpan(text: parts[i]),
+            if (i < parts.length - 1)
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: DiamondIcon(size: size),
+              ),
+          ],
         ],
-      ]),
+      ),
       style: style,
       maxLines: maxLines,
       overflow: overflow,

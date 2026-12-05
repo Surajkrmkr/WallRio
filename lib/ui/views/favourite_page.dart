@@ -1,7 +1,9 @@
 import 'dart:io';
 
+import 'package:wallrio/services/premium/pro_cards.dart';
+import 'package:wallrio/ui/widgets/pro_card.dart';
 import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
@@ -14,23 +16,25 @@ class FavouritePage extends StatelessWidget {
 
   void _onLongPressHandler(BuildContext context, dynamic model) {
     CNBottomSheet.show(
-        context: context,
-        enableDrag: true,
-        isScrollControlled: true,
-        isDismissible: true,
-        showDragHandle: Platform.isIOS,
-        backgroundColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(25))),
-        builder: (context) => ImageBottomSheet(wallModel: model));
+      context: context,
+      enableDrag: true,
+      isScrollControlled: true,
+      isDismissible: true,
+      showDragHandle: Platform.isIOS,
+      backgroundColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+      ),
+      builder: (context) => ImageBottomSheet(wallModel: model),
+    );
   }
 
   void _onTapHandler(BuildContext context, dynamic model) {
-    final walls = Provider.of<FavouriteProvider>(context, listen: false)
-        .wallList
-        .reversed
-        .toList();
-    Navigator.push(context, WallpaperRoute.pager(items: walls, initial: model));
+    final walls = Provider.of<FavouriteProvider>(
+      context,
+      listen: false,
+    ).wallList.reversed.toList();
+    WallpaperRoute.open(context, items: walls, initial: model);
   }
 
   @override
@@ -41,8 +45,10 @@ class FavouritePage extends StatelessWidget {
       body: RefreshIndicatorWidget(
         onRefresh: () async {
           if (authProvider.isLoggedIn) {
-            Provider.of<FavouriteProvider>(context, listen: false)
-                .getFavouritesFromFirebase();
+            Provider.of<FavouriteProvider>(
+              context,
+              listen: false,
+            ).getFavouritesFromFirebase();
           }
           await Future.delayed(const Duration(milliseconds: 800));
         },
@@ -50,18 +56,19 @@ class FavouritePage extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             const SliverAppBarWidget(
-                showSaleChip: true,
-                showLogo: false,
-                showSearchBtn: true,
-                text: "Favourites",
-                secondaryText: "",
-                showBackBtn: true,
-                showFavouriteBtn: false,
-                showUserProfileIcon: true),
+              showSaleChip: true,
+              showLogo: false,
+              showSearchBtn: true,
+              text: "Favourites",
+              secondaryText: "",
+              showBackBtn: true,
+              showFavouriteBtn: false,
+              showUserProfileIcon: true,
+            ),
             if (!authProvider.isLoggedIn)
               _buildGuestUI(context)
             else
-              _buildListUI(context)
+              _buildListUI(context),
           ],
         ),
       ),
@@ -107,8 +114,9 @@ class FavouritePage extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.4,
-                  color: (isDarkMode ? Colors.white : Colors.black)
-                      .withValues(alpha: 0.6),
+                  color: (isDarkMode ? Colors.white : Colors.black).withValues(
+                    alpha: 0.6,
+                  ),
                 ),
               ),
               const SizedBox(height: 28),
@@ -124,8 +132,9 @@ class FavouritePage extends StatelessWidget {
                     backgroundColor: context.appColors.accent,
                     foregroundColor: Colors.white,
                     elevation: 4,
-                    shadowColor:
-                        context.appColors.accent.withValues(alpha: 0.4),
+                    shadowColor: context.appColors.accent.withValues(
+                      alpha: 0.4,
+                    ),
                     padding: const EdgeInsets.symmetric(horizontal: 28),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(24),
@@ -233,35 +242,41 @@ class FavouritePage extends StatelessWidget {
                                     ? Hero(
                                         tag: (rowItems[i] as Walls).url,
                                         child: ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(20),
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
                                           child: Stack(
                                             fit: StackFit.expand,
                                             children: [
                                               CNImage(
-                                                  imageUrl:
-                                                      (rowItems[i] as Walls)
-                                                          .thumbnail),
+                                                imageUrl: (rowItems[i] as Walls)
+                                                    .thumbnail,
+                                              ),
                                               Material(
                                                 color: Colors.transparent,
                                                 child: InkWell(
                                                   onTap: () => _onTapHandler(
-                                                      context,
-                                                      rowItems[i] as Walls),
+                                                    context,
+                                                    rowItems[i] as Walls,
+                                                  ),
                                                   onLongPress: () =>
                                                       _onLongPressHandler(
-                                                          context,
-                                                          rowItems[i] as Walls),
+                                                        context,
+                                                        rowItems[i] as Walls,
+                                                      ),
                                                   splashColor: blackColor
                                                       .withValues(alpha: 0.3),
                                                 ),
                                               ),
-                                              _buildImgDetailsUI(context,
-                                                  rowItems[i] as Walls),
+                                              _buildImgDetailsUI(
+                                                context,
+                                                rowItems[i] as Walls,
+                                              ),
                                               VerifyIconWidget(
-                                                  visibility:
-                                                      !(rowItems[i] as Walls)
-                                                          .isPremium),
+                                                visibility:
+                                                    !(rowItems[i] as Walls)
+                                                        .isPremium,
+                                              ),
                                             ],
                                           ),
                                         ),
@@ -274,58 +289,61 @@ class FavouritePage extends StatelessWidget {
                   ],
                 ),
               );
-            },
+            }),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   Align _buildImgDetailsUI(BuildContext context, Walls wall) {
     return Align(
-        alignment: Alignment.bottomCenter,
-        child: Container(
-          decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                  colors: [Colors.transparent, Colors.black54],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter)),
-          padding: const EdgeInsets.only(left: 15, right: 5),
-          height: 65,
-          alignment: Alignment.bottomCenter,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      wall.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.fade,
-                      softWrap: false,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium!
-                          .copyWith(color: whiteColor, fontSize: 12),
-                    ),
-                    Text(
-                      "Designed by ${wall.author}",
-                      maxLines: 1,
-                      overflow: TextOverflow.clip,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium!
-                          .copyWith(color: whiteColor, fontSize: 10),
-                    ),
-                  ],
-                ),
-              )
-            ],
+      alignment: Alignment.bottomCenter,
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Colors.transparent, Colors.black54],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
           ),
-        ));
+        ),
+        padding: const EdgeInsets.only(left: 15, right: 5),
+        height: 65,
+        alignment: Alignment.bottomCenter,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    wall.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.fade,
+                    softWrap: false,
+                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                      color: whiteColor,
+                      fontSize: 12,
+                    ),
+                  ),
+                  Text(
+                    "Designed by ${wall.author}",
+                    maxLines: 1,
+                    overflow: TextOverflow.clip,
+                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                      color: whiteColor,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

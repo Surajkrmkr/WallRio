@@ -1,10 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/services/consent_manager.dart';
+
+bool get isStoreCaptureMode =>
+    kDebugMode && const bool.fromEnvironment('WALLRIO_STORE_CAPTURE');
 
 /// Centralized Banner Ad Unit IDs.
 ///
@@ -63,7 +66,7 @@ mixin BannerAdLoader<T extends StatefulWidget> on State<T> {
   String get bannerAdUnitId => BannerAdUnits.homepageGridBanner;
 
   void initBannerAd() {
-    if (UserProfile.plusMember) return;
+    if (UserProfile.plusMember || isStoreCaptureMode) return;
     ConsentManager.instance.addListener(_loadBannerAd);
     _loadBannerAd();
   }
@@ -78,6 +81,7 @@ mixin BannerAdLoader<T extends StatefulWidget> on State<T> {
     if (!mounted ||
         bannerAd != null ||
         UserProfile.plusMember ||
+        isStoreCaptureMode ||
         !ConsentManager.instance.canRequestAds) {
       return;
     }
@@ -187,8 +191,9 @@ class _SimpleBannerAdWidgetState extends State<SimpleBannerAdWidget>
               ),
               boxShadow: [
                 BoxShadow(
-                  color:
-                      Colors.black.withValues(alpha: isDarkMode ? 0.20 : 0.08),
+                  color: Colors.black.withValues(
+                    alpha: isDarkMode ? 0.20 : 0.08,
+                  ),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
@@ -197,10 +202,7 @@ class _SimpleBannerAdWidgetState extends State<SimpleBannerAdWidget>
             child: SizedBox(
               width: width,
               height: height,
-              child: AdWidget(
-                key: ValueKey(bannerAd.hashCode),
-                ad: bannerAd!,
-              ),
+              child: AdWidget(key: ValueKey(bannerAd.hashCode), ad: bannerAd!),
             ),
           ),
         ),

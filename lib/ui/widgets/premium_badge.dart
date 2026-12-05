@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:wallrio/provider/personalization_provider.dart';
 import 'package:wallrio/model/export.dart';

@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
@@ -13,6 +13,7 @@ import 'package:wallrio/ui/views/home_widgets_sheet.dart';
 import 'package:wallrio/ui/views/personalization_hub_page.dart';
 import 'package:wallrio/ui/views/rewards_hub_page.dart';
 import 'package:wallrio/ui/views/theme_appearance_page.dart';
+import 'package:wallrio/ui/views/macos/macos_wallpaper_access.dart';
 import 'package:wallrio/ui/widgets/export.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -1099,7 +1100,7 @@ class SettingsPage extends StatelessWidget {
           socialItem(
             icon: Icons.send_rounded,
             label: 'Telegram',
-            url: 'https://t.me/TeamShadow_Studio',
+            url: 'https://t.me/teamshadowstudio',
           ),
         ],
       ),
@@ -1172,7 +1173,7 @@ class __AnimatedSubscriptionBannerState
     try {
       final prefs = await SharedPreferences.getInstance();
       final List<String>? savedIds =
-          prefs.getStringList('settings_banner_wallpaper_ids');
+          prefs.getStringList(_wallpaperKey);
 
       List<Walls> matched = [];
       if (savedIds != null && savedIds.isNotEmpty) {
@@ -1197,7 +1198,7 @@ class __AnimatedSubscriptionBannerState
       final selected = sourceList.take(10).toList();
 
       final idsToSave = selected.map((w) => w.id.toString()).toList();
-      await prefs.setStringList('settings_banner_wallpaper_ids', idsToSave);
+      await prefs.setStringList(_wallpaperKey, idsToSave);
 
       if (mounted) setState(() => _bannerWalls = selected);
     } catch (e) {

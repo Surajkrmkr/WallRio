@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:wallrio/services/storage_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
@@ -24,12 +24,17 @@ class _BannerWidgetState extends State<BannerWidget>
   static const _loopBase = 10000;
 
   PageController? _pageController;
-  late final AnimationController _progress =
-      AnimationController(vsync: this, duration: _autoPlay)
-        ..addStatusListener((status) {
-          if (status == AnimationStatus.completed) _next();
-        });
+  late final AnimationController _progress;
   int _count = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _progress = AnimationController(vsync: this, duration: _autoPlay)
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed) _next();
+      });
+  }
 
   @override
   void dispose() {
@@ -358,8 +363,8 @@ class _BannerCardState extends State<_BannerCard>
                     1.3)
                 .ceil()
                 .clamp(1, 8192),
-        placeholder: (_, __) => const ColoredBox(color: bgDark2Color),
-        errorWidget: (_, __, ___) => const ColoredBox(color: bgDark2Color),
+        placeholder: (_, _) => const ColoredBox(color: bgDark2Color),
+        errorWidget: (_, _, _) => const ColoredBox(color: bgDark2Color),
       ),
     );
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../services/packages/export.dart';
 
@@ -6,11 +6,12 @@ class VerifyIconWidget extends StatelessWidget {
   final double padding;
   final Alignment alignment;
   final bool visibility;
-  const VerifyIconWidget(
-      {super.key,
-      this.padding = 10,
-      this.alignment = Alignment.topLeft,
-      this.visibility = false});
+  const VerifyIconWidget({
+    super.key,
+    this.padding = 10,
+    this.alignment = Alignment.topLeft,
+    this.visibility = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -44,8 +45,12 @@ class ProBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     const ink = Color(0xFF3B2300);
     return Container(
-      padding:
-          EdgeInsets.fromLTRB(6 * scale, 3.5 * scale, 7 * scale, 3.5 * scale),
+      padding: EdgeInsets.fromLTRB(
+        6 * scale,
+        3.5 * scale,
+        7 * scale,
+        3.5 * scale,
+      ),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: proGoldGradient,
@@ -53,8 +58,10 @@ class ProBadge extends StatelessWidget {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20 * scale),
-        border:
-            Border.all(color: Colors.white.withValues(alpha: 0.55), width: 0.8),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.55),
+          width: 0.8,
+        ),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFFF5A524).withValues(alpha: 0.45),

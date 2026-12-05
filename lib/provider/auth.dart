@@ -15,7 +15,8 @@ class AuthProvider with ChangeNotifier {
 
   User? get user => _user;
   bool get isLoggedIn => _user != null;
-  String get displayName => _user?.displayName ?? _user?.email?.split('@').first ?? "Guest User";
+  String get displayName =>
+      _user?.displayName ?? _user?.email?.split('@').first ?? "Guest User";
   String get email => _user?.email ?? "";
   String get photoUrl => _user?.photoURL ?? "";
 
@@ -154,7 +155,9 @@ class AuthProvider with ChangeNotifier {
             }
             await favDocRef.delete();
           } catch (e) {
-            logger.e('Error cleaning up Firestore data during account deletion: $e');
+            logger.e(
+              'Error cleaning up Firestore data during account deletion: $e',
+            );
           }
 
           // Delete user personalization local preferences
@@ -186,9 +189,13 @@ class AuthProvider with ChangeNotifier {
       }
       return false;
     } on FirebaseAuthException catch (e) {
-      logger.e('FirebaseAuthException during deleteAccount: ${e.code} - ${e.message}');
+      logger.e(
+        'FirebaseAuthException during deleteAccount: ${e.code} - ${e.message}',
+      );
       if (e.code == 'requires-recent-login') {
-        ToastWidget.showToast('For security, please log out and sign back in to confirm account deletion.');
+        ToastWidget.showToast(
+          'For security, please log out and sign back in to confirm account deletion.',
+        );
       } else {
         ToastWidget.showToast(e.message ?? 'Failed to delete account.');
       }
@@ -202,4 +209,3 @@ class AuthProvider with ChangeNotifier {
     }
   }
 }
-

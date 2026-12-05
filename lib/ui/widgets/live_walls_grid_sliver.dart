@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
@@ -24,7 +24,10 @@ class LiveWallsGridSliver extends StatelessWidget {
               children: List.generate(
                 columnsCount * 3,
                 (_) => const ShimmerWidget(
-                    height: 100, width: double.infinity, radius: 16),
+                  height: 100,
+                  width: double.infinity,
+                  radius: 16,
+                ),
               ),
             ),
           );
@@ -62,25 +65,30 @@ class LiveWallsGridSliver extends StatelessWidget {
         final feedItems = _buildFeedItems(provider.wallList, columnsCount);
         return SliverPadding(
           padding: EdgeInsets.only(
-              left: 16,
-              right: 16,
-              bottom: MediaQuery.paddingOf(context).bottom + 24),
+            left: 16,
+            right: 16,
+            bottom: MediaQuery.paddingOf(context).bottom + 24,
+          ),
           sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              childCount: feedItems.length,
-              (context, index) {
-                final item = feedItems[index];
-                if (item == 'INLINE_BANNER_AD') {
-                  return const InlineBannerAdWidget(
-                    screenName: 'LiveWallpapersGrid',
-                    placementName: 'GridChunkBanner',
-                  );
-                }
-                return AppearAnimation(
-                    child: _buildWallRow(
-                        item as List<dynamic>, columnsCount, context));
-              },
-            ),
+            delegate: SliverChildBuilderDelegate(childCount: feedItems.length, (
+              context,
+              index,
+            ) {
+              final item = feedItems[index];
+              if (item == 'INLINE_BANNER_AD') {
+                return const InlineBannerAdWidget(
+                  screenName: 'LiveWallpapersGrid',
+                  placementName: 'GridChunkBanner',
+                );
+              }
+              return AppearAnimation(
+                child: _buildWallRow(
+                  item as List<dynamic>,
+                  columnsCount,
+                  context,
+                ),
+              );
+            }),
           ),
         );
       },
@@ -88,7 +96,9 @@ class LiveWallsGridSliver extends StatelessWidget {
   }
 
   List<List<dynamic>> _buildItemList(
-      List<LiveWallpaper> walls, int columnsCount) {
+    List<LiveWallpaper> walls,
+    int columnsCount,
+  ) {
     final allGridItems = <dynamic>[...walls];
 
     final rows = <List<dynamic>>[];
@@ -114,7 +124,10 @@ class LiveWallsGridSliver extends StatelessWidget {
   }
 
   Widget _buildWallRow(
-      List<dynamic> rowItems, int columnsCount, BuildContext context) {
+    List<dynamic> rowItems,
+    int columnsCount,
+    BuildContext context,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
@@ -131,15 +144,13 @@ class LiveWallsGridSliver extends StatelessWidget {
                               tag: 'live_${(rowItems[i] as LiveWallpaper).id}',
                               child: LiveWallCard(
                                 wall: rowItems[i] as LiveWallpaper,
-                                onTap: () => Navigator.push(
+                                onTap: () => WallpaperRoute.open(
                                   context,
-                                  WallpaperRoute.pager(
-                                    items: Provider.of<LiveWallpaperProvider>(
-                                            context,
-                                            listen: false)
-                                        .wallList,
-                                    initial: rowItems[i] as LiveWallpaper,
-                                  ),
+                                  items: Provider.of<LiveWallpaperProvider>(
+                                    context,
+                                    listen: false,
+                                  ).wallList,
+                                  initial: rowItems[i] as LiveWallpaper,
                                 ),
                               ),
                             )

@@ -151,17 +151,21 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
         break;
       case 'AMOLED':
         list = list
-            .where((w) =>
-                w.category.toLowerCase().contains('dark') ||
-                w.category.toLowerCase().contains('amoled') ||
-                w.tags.any((t) => t.toLowerCase().contains('dark')))
+            .where(
+              (w) =>
+                  w.category.toLowerCase().contains('dark') ||
+                  w.category.toLowerCase().contains('amoled') ||
+                  w.tags.any((t) => t.toLowerCase().contains('dark')),
+            )
             .toList();
         break;
       case 'Minimal':
         list = list
-            .where((w) =>
-                w.category.toLowerCase().contains('minimal') ||
-                w.tags.any((t) => t.toLowerCase().contains('minimal')))
+            .where(
+              (w) =>
+                  w.category.toLowerCase().contains('minimal') ||
+                  w.tags.any((t) => t.toLowerCase().contains('minimal')),
+            )
             .toList();
         break;
       default:
@@ -579,8 +583,8 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
                   color: UserProfile.plusMember
                       ? null
                       : (isDark
-                          ? Colors.white10
-                          : Colors.black.withValues(alpha: 0.06)),
+                            ? Colors.white10
+                            : Colors.black.withValues(alpha: 0.06)),
                 ),
                 child: Icon(
                   UserProfile.plusMember
@@ -651,7 +655,7 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
               Row(
                 children: [
                   // Back button if inside Collection/Category
-                    if (_selectedCategory != null) ...[
+                  if (_selectedCategory != null) ...[
                     MouseRegion(
                       cursor: SystemMouseCursors.click,
                       child: GestureDetector(
@@ -664,8 +668,11 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
                             color: accent.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Icon(Icons.arrow_back_rounded,
-                              size: 18, color: accent),
+                          child: Icon(
+                            Icons.arrow_back_rounded,
+                            size: 18,
+                            color: accent,
+                          ),
                         ),
                       ),
                     ),
@@ -779,8 +786,10 @@ class _MacOSDesktopScaffoldState extends State<MacOSDesktopScaffold>
                     icon: Icons.refresh_rounded,
                     tooltip: "Refresh",
                     onTap: () {
-                      Provider.of<WallRio>(context, listen: false)
-                          .fetchDesktopWallpapers();
+                      Provider.of<WallRio>(
+                        context,
+                        listen: false,
+                      ).fetchDesktopWallpapers();
                     },
                   ),
                 ],
@@ -1424,7 +1433,10 @@ class _LiquidCategoryCardState extends State<_LiquidCategoryCard> {
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
           transform: Matrix4.diagonal3Values(
-              _hovered ? 1.03 : 1.0, _hovered ? 1.03 : 1.0, 1.0),
+            _hovered ? 1.03 : 1.0,
+            _hovered ? 1.03 : 1.0,
+            1.0,
+          ),
           transformAlignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
@@ -1432,16 +1444,17 @@ class _LiquidCategoryCardState extends State<_LiquidCategoryCard> {
               color: _hovered
                   ? widget.accent.withValues(alpha: 0.5)
                   : (widget.isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.black.withValues(alpha: 0.06)),
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : Colors.black.withValues(alpha: 0.06)),
               width: _hovered ? 1.5 : 1,
             ),
             boxShadow: [
               BoxShadow(
                 color: _hovered
                     ? widget.accent.withValues(alpha: 0.2)
-                    : Colors.black
-                        .withValues(alpha: widget.isDark ? 0.25 : 0.05),
+                    : Colors.black.withValues(
+                        alpha: widget.isDark ? 0.25 : 0.05,
+                      ),
                 blurRadius: _hovered ? 16 : 6,
                 offset: Offset(0, _hovered ? 6 : 2),
               ),
@@ -1479,7 +1492,9 @@ class _LiquidCategoryCardState extends State<_LiquidCategoryCard> {
                       filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 18, vertical: 10),
+                          horizontal: 18,
+                          vertical: 10,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.25),
                           borderRadius: BorderRadius.circular(14),

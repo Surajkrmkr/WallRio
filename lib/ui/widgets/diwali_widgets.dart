@@ -1,6 +1,6 @@
 import 'dart:io' show Platform;
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Diwali 2026 (8 Nov) festive touches. Everything here switches itself on
 /// and off by date, so no remote config or follow-up release is needed.
@@ -97,7 +97,8 @@ class _Bulb {
 /// rhythm plus an occasional quick flicker, like cheap real string lights.
 class _LightsPainter extends CustomPainter {
   final Animation<double> t;
-  _LightsPainter(this.t) : super(repaint: t);
+  final List<Color> colors;
+  _LightsPainter(this.t, this.colors) : super(repaint: t);
 
   Size? _cachedFor;
   final List<_Bulb> _bulbs = [];
@@ -146,7 +147,7 @@ class _LightsPainter extends CustomPainter {
           _Bulb(
             at(u),
             2.4 + rnd.nextDouble() * 1.2,
-            _bulbColors[rnd.nextInt(_bulbColors.length)],
+            colors[rnd.nextInt(colors.length)],
             1 + rnd.nextInt(3),
             rnd.nextDouble(),
             chaseIdx++,

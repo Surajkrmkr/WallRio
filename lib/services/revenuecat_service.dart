@@ -78,7 +78,9 @@ class RevenueCatService {
         'purchased products: ${info.allPurchasedProductIdentifiers}',
       );
     });
-    logger.i('[RC shadow] observing Android purchases (no entitlement changes).');
+    logger.i(
+      '[RC shadow] observing Android purchases (no entitlement changes).',
+    );
   }
 
   /// Tells RevenueCat about purchases the app completed itself. With
@@ -101,7 +103,8 @@ class RevenueCatService {
     try {
       await syncAndroidPurchases();
       final info = await Purchases.getCustomerInfo();
-      final rcActive = info.entitlements.active.isNotEmpty ||
+      final rcActive =
+          info.entitlements.active.isNotEmpty ||
           info.activeSubscriptions.isNotEmpty;
       logger.i(
         '[RC shadow] app says Pro=$legacyIsPro, RevenueCat says active=$rcActive'

@@ -96,18 +96,24 @@ class _HomePageState extends State<HomePage> {
     _isPrefetched = true;
 
     final wallRio = Provider.of<WallRio>(context, listen: false);
-    final liveProvider =
-        Provider.of<LiveWallpaperProvider>(context, listen: false);
+    final liveProvider = Provider.of<LiveWallpaperProvider>(
+      context,
+      listen: false,
+    );
 
     // 1. Prefetch next 10 wallpaper thumbnails
     final staticWalls = wallRio.originalWallList.take(10);
     for (final wall in staticWalls) {
       if (wall.thumbnail.isNotEmpty) {
         precacheImage(
-          CachedNetworkImageProvider(wall.thumbnail, cacheManager: WallCacheManager.instance),
+          CachedNetworkImageProvider(
+            wall.thumbnail,
+            cacheManager: WallCacheManager.instance,
+          ),
           context,
-          onError: (e, s) => logger
-              .w('Error precaching static thumbnail ${wall.thumbnail}: $e'),
+          onError: (e, s) => logger.w(
+            'Error precaching static thumbnail ${wall.thumbnail}: $e',
+          ),
         );
       }
     }
@@ -117,7 +123,10 @@ class _HomePageState extends State<HomePage> {
     for (final live in liveWalls) {
       if (live.thumbnail.isNotEmpty) {
         precacheImage(
-          CachedNetworkImageProvider(live.thumbnail, cacheManager: WallCacheManager.instance),
+          CachedNetworkImageProvider(
+            live.thumbnail,
+            cacheManager: WallCacheManager.instance,
+          ),
           context,
           onError: (e, s) =>
               logger.w('Error precaching live thumbnail ${live.thumbnail}: $e'),
@@ -142,17 +151,20 @@ class _HomePageState extends State<HomePage> {
         children: [
           Expanded(
             child: CustomScrollView(
-              controller: Provider.of<Navigation>(context, listen: false)
-                  .tabController(0),
+              controller: Provider.of<Navigation>(
+                context,
+                listen: false,
+              ).tabController(0),
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 const SliverAppBarWidget(
-                    showLogo: false,
-                    showSearchBtn: true,
-                    text: "Wall",
-                    secondaryText: "Rio",
-                    showUserProfileIcon: true,
-                    showSaleChip: true),
+                  showLogo: false,
+                  showSearchBtn: true,
+                  text: "Wall",
+                  secondaryText: "Rio",
+                  showUserProfileIcon: true,
+                  showSaleChip: true,
+                ),
                 SliverToBoxAdapter(
                   child: DropoffHomeBanner(
                     onTap: () => Navigator.push(
@@ -172,17 +184,23 @@ class _HomePageState extends State<HomePage> {
                 if (_filterIndex == 0) ...[
                   SliverToBoxAdapter(child: _buildTrendingLiveSection(context)),
                   SliverToBoxAdapter(
-                      child: _buildDesktopWallpapersSection(context)),
+                    child: _buildDesktopWallpapersSection(context),
+                  ),
                   SliverToBoxAdapter(
-                      child: _buildSectionHeader(context, "Explore Feed",
-                          subtitle: "Handpicked walls, live picks mixed in")),
+                    child: _buildSectionHeader(
+                      context,
+                      "Explore Feed",
+                      subtitle: "Handpicked walls, live picks mixed in",
+                    ),
+                  ),
                 ],
                 if (_filterIndex == 3)
                   const LiveWallsGridSliver()
                 else
                   TrendingWallGridWidget(
-                      key: ValueKey('home_grid_$_filterIndex'),
-                      filterIndex: _filterIndex),
+                    key: ValueKey('home_grid_$_filterIndex'),
+                    filterIndex: _filterIndex,
+                  ),
               ],
             ),
           ),
@@ -207,8 +225,9 @@ class _HomePageState extends State<HomePage> {
                 context,
                 "Trending Live",
                 subtitle: "Motion wallpapers everyone's loving",
-                onViewAll: () => Provider.of<Navigation>(context, listen: false)
-                    .setIndex = 1,
+                onViewAll: () =>
+                    Provider.of<Navigation>(context, listen: false).setIndex =
+                        1,
               ),
               const SizedBox(height: 12),
               SizedBox(
@@ -218,19 +237,17 @@ class _HomePageState extends State<HomePage> {
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
                   itemCount: liveWalls.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
                   itemBuilder: (context, index) {
                     final wall = liveWalls[index];
                     return SizedBox(
                       width: 112,
                       child: LiveWallCard(
                         wall: wall,
-                        onTap: () => Navigator.push(
+                        onTap: () => WallpaperRoute.open(
                           context,
-                          WallpaperRoute.pager(
-                            items: liveWalls,
-                            initial: wall,
-                          ),
+                          items: liveWalls,
+                          initial: wall,
                         ),
                       ),
                     );
@@ -261,8 +278,9 @@ class _HomePageState extends State<HomePage> {
                 context,
                 "Desktop Wallpapers",
                 subtitle: "Crisp 16:10 picks for your Mac & PC",
-                onViewAll: () => Provider.of<Navigation>(context, listen: false)
-                    .setIndex = 4,
+                onViewAll: () =>
+                    Provider.of<Navigation>(context, listen: false).setIndex =
+                        4,
               ),
               const SizedBox(height: 12),
               SizedBox(
@@ -272,18 +290,16 @@ class _HomePageState extends State<HomePage> {
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
                   itemCount: displayList.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
                   itemBuilder: (context, index) {
                     final wall = displayList[index];
 
                     return GestureDetector(
-                      onTap: () => Navigator.push(
+                      onTap: () => WallpaperRoute.open(
                         context,
-                        WallpaperRoute.pager(
-                          desktop: true,
-                          items: displayList,
-                          initial: wall,
-                        ),
+                        desktop: true,
+                        items: displayList,
+                        initial: wall,
                       ),
                       child: Container(
                         width: 224,
@@ -321,8 +337,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildSectionHeader(BuildContext context, String title,
-      {String? subtitle, VoidCallback? onViewAll}) {
+  Widget _buildSectionHeader(
+    BuildContext context,
+    String title, {
+    String? subtitle,
+    VoidCallback? onViewAll,
+  }) {
     final colors = context.appColors;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -336,10 +356,10 @@ class _HomePageState extends State<HomePage> {
                 Text(
                   title,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                        letterSpacing: -0.4,
-                      ),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                    letterSpacing: -0.4,
+                  ),
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
@@ -378,8 +398,11 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                     const SizedBox(width: 2),
-                    Icon(Icons.chevron_right_rounded,
-                        size: 18, color: colors.accent),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: colors.accent,
+                    ),
                   ],
                 ),
               ),
@@ -420,7 +443,9 @@ class _HomePageState extends State<HomePage> {
               duration: const Duration(milliseconds: 320),
               curve: Curves.easeOutCubic,
               alignment: Alignment(
-                  -1.0 + _filterIndex * (2.0 / (_filters.length - 1)), 0),
+                -1.0 + _filterIndex * (2.0 / (_filters.length - 1)),
+                0,
+              ),
               child: FractionallySizedBox(
                 widthFactor: 1 / _filters.length,
                 heightFactor: 1,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/packages/export.dart';
 import 'package:wallrio/ui/widgets/export.dart';
@@ -7,12 +7,17 @@ import 'package:wallrio/ui/widgets/export.dart';
 /// API, so iOS uses Save Image/Share instead and never opens this dialog.
 class ApplyWallDialogWidget extends StatelessWidget {
   final String imgUrl;
-  const ApplyWallDialogWidget({super.key, required this.imgUrl});
+  final int? wallId;
+  const ApplyWallDialogWidget({super.key, required this.imgUrl, this.wallId});
 
-  void applyWall(BuildContext context,
-          {required String url, required int wallLocation}) =>
-      Provider.of<WallActionProvider>(context, listen: false)
-          .applyWall(context, url: url, wallLocation: wallLocation);
+  void applyWall(
+    BuildContext context, {
+    required String url,
+    required int wallLocation,
+  }) => Provider.of<WallActionProvider>(
+    context,
+    listen: false,
+  ).applyWall(context, url: url, wallLocation: wallLocation, wallId: wallId);
 
   @override
   Widget build(BuildContext context) {
@@ -25,20 +30,29 @@ class ApplyWallDialogWidget extends StatelessWidget {
       children: [
         PrimaryBtnWidget(
           btnText: "Homescreen",
-          onTap: () => applyWall(context,
-              url: imgUrl, wallLocation: WallpaperManagerPlus.homeScreen),
+          onTap: () => applyWall(
+            context,
+            url: imgUrl,
+            wallLocation: WallpaperManagerPlus.homeScreen,
+          ),
         ),
         const SizedBox(height: 10),
         PrimaryBtnWidget(
           btnText: "Lockscreen",
-          onTap: () => applyWall(context,
-              url: imgUrl, wallLocation: WallpaperManagerPlus.lockScreen),
+          onTap: () => applyWall(
+            context,
+            url: imgUrl,
+            wallLocation: WallpaperManagerPlus.lockScreen,
+          ),
         ),
         const SizedBox(height: 10),
         PrimaryBtnWidget(
           btnText: "Both",
-          onTap: () => applyWall(context,
-              url: imgUrl, wallLocation: WallpaperManagerPlus.bothScreens),
+          onTap: () => applyWall(
+            context,
+            url: imgUrl,
+            wallLocation: WallpaperManagerPlus.bothScreens,
+          ),
         ),
       ],
     );

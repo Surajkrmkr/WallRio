@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
@@ -9,8 +9,11 @@ class RefreshIndicatorWidget extends StatelessWidget {
   final Widget child;
   // Defaults to reloading the main wallpaper feed.
   final Future<void> Function()? onRefresh;
-  const RefreshIndicatorWidget(
-      {super.key, required this.child, this.onRefresh});
+  const RefreshIndicatorWidget({
+    super.key,
+    required this.child,
+    this.onRefresh,
+  });
 
   @override
   Widget build(BuildContext context) {

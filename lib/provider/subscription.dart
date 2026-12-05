@@ -147,7 +147,8 @@ class SubscriptionProvider extends ChangeNotifier {
     if (offers.isEmpty) return raw;
 
     final chosen = {
-      for (final c in PlanOffers.select(offers, dropoffActive: _dropoffActive)) c.purchase.index: c,
+      for (final c in PlanOffers.select(offers, dropoffActive: _dropoffActive))
+        c.purchase.index: c,
     };
     final skip = {for (final o in offers) o.index}..removeAll(chosen.keys);
     return [

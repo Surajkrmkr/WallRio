@@ -26,14 +26,15 @@ class _DesktopFullscreenViewerState extends State<DesktopFullscreenViewer>
   void initState() {
     super.initState();
     _transformationController = TransformationController();
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 250),
-    )..addListener(() {
-        if (_animation != null) {
-          _transformationController.value = _animation!.value;
-        }
-      });
+    _animationController =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 250),
+        )..addListener(() {
+          if (_animation != null) {
+            _transformationController.value = _animation!.value;
+          }
+        });
   }
 
   @override
@@ -136,8 +137,10 @@ class _DesktopFullscreenViewerState extends State<DesktopFullscreenViewer>
                 top: true,
                 bottom: false,
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -180,7 +183,9 @@ class _DesktopFullscreenViewerState extends State<DesktopFullscreenViewer>
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 8),
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.65),
                           borderRadius: BorderRadius.circular(20),
@@ -192,8 +197,11 @@ class _DesktopFullscreenViewerState extends State<DesktopFullscreenViewer>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.desktop_windows_rounded,
-                                color: Colors.white, size: 14),
+                            const Icon(
+                              Icons.desktop_windows_rounded,
+                              color: Colors.white,
+                              size: 14,
+                            ),
                             const SizedBox(width: 6),
                             Text(
                               widget.wallModel.name,
@@ -219,8 +227,10 @@ class _DesktopFullscreenViewerState extends State<DesktopFullscreenViewer>
               right: 20,
               child: Center(
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.black.withValues(alpha: 0.75),
                     borderRadius: BorderRadius.circular(30),
@@ -249,13 +259,17 @@ class _DesktopFullscreenViewerState extends State<DesktopFullscreenViewer>
                             borderRadius: BorderRadius.circular(20),
                           ),
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 22, vertical: 12),
+                            horizontal: 22,
+                            vertical: 12,
+                          ),
                         ),
                         icon: const Icon(Icons.download_rounded, size: 20),
                         label: const Text(
                           "Download Wallpaper",
                           style: TextStyle(
-                              fontWeight: FontWeight.w800, fontSize: 13),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                     ],

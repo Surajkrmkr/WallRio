@@ -1,7 +1,8 @@
 import 'dart:io';
 
+import 'package:wallrio/ui/widgets/pro_card.dart';
 import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
@@ -13,36 +14,41 @@ class CategoryPage extends StatelessWidget {
 
   void _onLongPressHandler(BuildContext context, dynamic model) {
     CNBottomSheet.show(
-        context: context,
-        enableDrag: true,
-        isScrollControlled: true,
-        isDismissible: true,
-        showDragHandle: Platform.isIOS,
-        backgroundColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(25))),
-        builder: (context) => ImageBottomSheet(wallModel: model));
+      context: context,
+      enableDrag: true,
+      isScrollControlled: true,
+      isDismissible: true,
+      showDragHandle: Platform.isIOS,
+      backgroundColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+      ),
+      builder: (context) => ImageBottomSheet(wallModel: model),
+    );
   }
 
   void _onTapHandler(BuildContext context, dynamic model, List<Walls?> walls) {
-    Navigator.push(context, WallpaperRoute.pager(items: walls, initial: model));
+    WallpaperRoute.open(context, items: walls, initial: model);
   }
 
   @override
   Widget build(BuildContext context) {
     return RefreshIndicatorWidget(
       child: CustomScrollView(
-        controller:
-            Provider.of<Navigation>(context, listen: false).tabController(3),
+        controller: Provider.of<Navigation>(
+          context,
+          listen: false,
+        ).tabController(3),
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           const SliverAppBarWidget(
-              showSaleChip: true,
-              showLogo: false,
-              showSearchBtn: true,
-              text: "Categories",
-              secondaryText: "",
-              showUserProfileIcon: true),
+            showSaleChip: true,
+            showLogo: false,
+            showSearchBtn: true,
+            text: "Categories",
+            secondaryText: "",
+            showUserProfileIcon: true,
+          ),
           _buildCategoryUI(),
         ],
       ),
@@ -50,49 +56,71 @@ class CategoryPage extends StatelessWidget {
   }
 
   Widget _buildCategoryUI() {
-    return Consumer<WallRio>(builder: (context, provider, _) {
-      if (provider.isLoading) {
+    return Consumer<WallRio>(
+      builder: (context, provider, _) {
+        if (provider.isLoading) {
+          return SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: _buildShimmerUI(),
+          );
+        }
+        if (provider.error.isNotEmpty) {
+          return SliverFillRemaining(
+            child: Center(child: Text(provider.error)),
+          );
+        }
         return SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: _buildShimmerUI(),
-        );
-      }
-      if (provider.error.isNotEmpty) {
-        return SliverFillRemaining(child: Center(child: Text(provider.error)));
-      }
-      return SliverPadding(
-        padding:
-            EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),
-        sliver: SliverList(
-          delegate: SliverChildBuilderDelegate(
-            childCount: provider.categories!.length,
-            (context, index) {
-              final categoryName = provider.categories!.keys.elementAt(index);
-              final categoryWalls =
-                  provider.categories!.values.elementAt(index);
-              return TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0.0, end: 1.0),
-                duration: Duration(milliseconds: 350 + index * 60),
-                curve: Curves.easeOutCubic,
-                builder: (context, value, child) => Opacity(
-                  opacity: value,
-                  child: Transform.translate(
-                    offset: Offset(0, 28 * (1 - value)),
-                    child: child,
-                  ),
-                ),
-                child:
-                    _buildCategorySection(categoryName, categoryWalls, context),
-              );
-            },
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.paddingOf(context).bottom + 24,
           ),
-        ),
-      );
-    });
+          sliver: SliverList(
+            delegate: SliverChildBuilderDelegate(
+              childCount: provider.categories!.length,
+              (context, index) {
+                final categoryName = provider.categories!.keys.elementAt(index);
+                final categoryWalls = provider.categories!.values.elementAt(
+                  index,
+                );
+                return TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.0, end: 1.0),
+                  duration: Duration(milliseconds: 350 + index * 60),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, child) => Opacity(
+                    opacity: value,
+                    child: Transform.translate(
+                      offset: Offset(0, 28 * (1 - value)),
+                      child: child,
+                    ),
+                  ),
+                  // One Pro card after the third category.
+                  child: Column(
+                    children: [
+                      _buildCategorySection(
+                        categoryName,
+                        categoryWalls,
+                        context,
+                      ),
+                      if (index == 2)
+                        const ProFeedCard(
+                          source: 'grid_card_category',
+                          margin: EdgeInsets.fromLTRB(16, 0, 16, 28),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildCategorySection(
-      String name, List<Walls?> walls, BuildContext context) {
+    String name,
+    List<Walls?> walls,
+    BuildContext context,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 28),
       child: Column(
@@ -107,7 +135,10 @@ class CategoryPage extends StatelessWidget {
   }
 
   Widget _buildSectionHeader(
-      String name, List<Walls?> walls, BuildContext context) {
+    String name,
+    List<Walls?> walls,
+    BuildContext context,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -125,9 +156,9 @@ class CategoryPage extends StatelessWidget {
           Text(
             name,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
+              fontWeight: FontWeight.w700,
+              fontSize: 16,
+            ),
           ),
           const SizedBox(width: 8),
           Container(
@@ -197,7 +228,7 @@ class CategoryPage extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
         itemCount: count,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
         itemBuilder: (context, i) => _buildCard(walls[i]!, context, walls),
       ),
     );
@@ -210,33 +241,36 @@ class CategoryPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: SizedBox(
           width: 120,
-          child: Stack(fit: StackFit.expand, children: [
-            CNImage(imageUrl: wall.thumbnail),
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: 70,
-              child: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Colors.transparent, Colors.black87],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CNImage(imageUrl: wall.thumbnail),
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                height: 70,
+                child: Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Colors.transparent, Colors.black87],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
                   ),
                 ),
               ),
-            ),
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () => _onTapHandler(context, wall, walls),
-                onLongPress: () => _onLongPressHandler(context, wall),
-                splashColor: blackColor.withValues(alpha: 0.3),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => _onTapHandler(context, wall, walls),
+                  onLongPress: () => _onLongPressHandler(context, wall),
+                  splashColor: blackColor.withValues(alpha: 0.3),
+                ),
               ),
-            ),
-            VerifyIconWidget(visibility: !wall.isPremium),
-          ]),
+              VerifyIconWidget(visibility: !wall.isPremium),
+            ],
+          ),
         ),
       ),
     );
@@ -269,8 +303,8 @@ class CategoryPage extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   scrollDirection: Axis.horizontal,
                   itemCount: 5,
-                  separatorBuilder: (_, __) => const SizedBox(width: 10),
-                  itemBuilder: (_, __) =>
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (_, _) =>
                       const ShimmerWidget(height: 210, width: 120, radius: 16),
                 ),
               ),

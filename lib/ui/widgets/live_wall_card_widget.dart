@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/services/export.dart';
 import 'package:wallrio/services/packages/export.dart';
@@ -68,8 +68,10 @@ class LiveWallCard extends StatelessWidget {
                 SvgPicture.asset(
                   'assets/icons/Live.svg',
                   height: 11,
-                  colorFilter:
-                      const ColorFilter.mode(whiteColor, BlendMode.srcIn),
+                  colorFilter: const ColorFilter.mode(
+                    whiteColor,
+                    BlendMode.srcIn,
+                  ),
                 ),
                 const SizedBox(width: 5),
                 const Text(

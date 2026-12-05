@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/services/export.dart';
+import 'package:wallrio/ui/widgets/simple_banner_ad_widget.dart';
 import 'package:wallrio/ui/widgets/shimmer_widget.dart';
 
 class SponsoredAdCard extends StatefulWidget {
@@ -39,13 +40,14 @@ class _SponsoredAdCardState extends State<SponsoredAdCard>
   @override
   void initState() {
     super.initState();
-    if (!UserProfile.plusMember) {
+    if (!UserProfile.plusMember && !isStoreCaptureMode) {
       _loadAd();
     }
   }
 
   void _loadAd() {
     if (UserProfile.plusMember ||
+        isStoreCaptureMode ||
         !ConsentManager.instance.canRequestAds ||
         _isLoading ||
         _isAdLoaded ||
@@ -55,8 +57,9 @@ class _SponsoredAdCardState extends State<SponsoredAdCard>
     }
     _isLoading = true;
     debugPrint(
-        '[NativeTelemetry][LOAD_CALL] ts=${DateTime.now().toIso8601String()} '
-        'type=NativeAd unitId=${widget.adUnitId} source=SponsoredAdCard.initState');
+      '[NativeTelemetry][LOAD_CALL] ts=${DateTime.now().toIso8601String()} '
+      'type=NativeAd unitId=${widget.adUnitId} source=SponsoredAdCard.initState',
+    );
     _nativeAd = NativeAd(
       adUnitId: widget.adUnitId,
       request: const AdRequest(),
@@ -72,7 +75,8 @@ class _SponsoredAdCardState extends State<SponsoredAdCard>
         onAdFailedToLoad: (ad, err) {
           _isLoading = false;
           debugPrint(
-              '[NativeTelemetry] NativeAd failed to load ($err), trying fallback...');
+            '[NativeTelemetry] NativeAd failed to load ($err), trying fallback...',
+          );
           ad.dispose();
           _nativeAd = null;
           _loadBannerFallback();
@@ -88,6 +92,7 @@ class _SponsoredAdCardState extends State<SponsoredAdCard>
 
   void _loadBannerFallback() {
     if (UserProfile.plusMember ||
+        isStoreCaptureMode ||
         !ConsentManager.instance.canRequestAds ||
         _isLoading ||
         _isAdLoaded ||
@@ -97,8 +102,9 @@ class _SponsoredAdCardState extends State<SponsoredAdCard>
     _isLoading = true;
     // DIAGNOSTIC ONLY: fallback ad load, also independent of BannerAdManager.
     debugPrint(
-        '[NativeTelemetry][LOAD_CALL] ts=${DateTime.now().toIso8601String()} '
-        'type=BannerFallback unitId=${widget.adUnitId} source=SponsoredAdCard.onNativeAdFailed');
+      '[NativeTelemetry][LOAD_CALL] ts=${DateTime.now().toIso8601String()} '
+      'type=BannerFallback unitId=${widget.adUnitId} source=SponsoredAdCard.onNativeAdFailed',
+    );
     _bannerAd = BannerAd(
       adUnitId: widget.adUnitId,
       request: const AdRequest(),
@@ -133,7 +139,7 @@ class _SponsoredAdCardState extends State<SponsoredAdCard>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    if (UserProfile.plusMember) {
+    if (UserProfile.plusMember || isStoreCaptureMode) {
       return const IgnorePointer(child: SizedBox.shrink());
     }
 

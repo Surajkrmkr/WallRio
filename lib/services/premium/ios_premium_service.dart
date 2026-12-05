@@ -146,8 +146,11 @@ class IOSPremiumService implements PremiumService {
         '[IOSPremiumService] RevenueCat product ${product.id} is not available.',
       );
       ToastWidget.showToast('This product is currently unavailable.');
-      PurchaseAnalytics.result(product.id, 'launch_failed',
-          code: 'product_unavailable');
+      PurchaseAnalytics.result(
+        product.id,
+        'launch_failed',
+        code: 'product_unavailable',
+      );
       return;
     }
 
@@ -191,8 +194,12 @@ class IOSPremiumService implements PremiumService {
         PurchaseAnalytics.result(product.id, 'canceled');
         return;
       }
-      PurchaseAnalytics.result(product.id, 'error',
-          code: errorCode.name, detail: error.message);
+      PurchaseAnalytics.result(
+        product.id,
+        'error',
+        code: errorCode.name,
+        detail: error.message,
+      );
       logger.e(
         '[IOSPremiumService] RevenueCat purchase failed for ${product.id}.',
         error: error,
@@ -205,8 +212,12 @@ class IOSPremiumService implements PremiumService {
         error: error,
         stackTrace: stackTrace,
       );
-      PurchaseAnalytics.result(product.id, 'error',
-          code: error.runtimeType.toString(), detail: error.toString());
+      PurchaseAnalytics.result(
+        product.id,
+        'error',
+        code: error.runtimeType.toString(),
+        detail: error.toString(),
+      );
       ToastWidget.showToast('Unable to complete purchase');
     } finally {
       isLoading = false;
