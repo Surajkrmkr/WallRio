@@ -2,18 +2,18 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart' show ProductDetails;
 import 'package:wallrio/model/user_profile_model.dart';
 import 'package:wallrio/provider/export.dart';
-import 'package:wallrio/services/app_theme_tokens.dart';
 import 'package:wallrio/services/export.dart';
 import 'package:wallrio/services/premium/limited_offers.dart';
 import 'package:wallrio/services/premium/pass_access.dart';
-import 'package:wallrio/services/purchase_analytics.dart';
-import 'package:wallrio/services/theme_data.dart';
 import 'package:wallrio/ui/widgets/glass_sheet_background.dart';
+import 'package:wallrio/ui/widgets/christmas_widgets.dart';
+import 'package:wallrio/ui/widgets/toast_widget.dart';
+import 'package:wallrio/ui/widgets/winter_widgets.dart';
 
 /// Shows the one-time, limited-time offer when a free user closes the paywall.
 ///
@@ -69,6 +69,29 @@ Future<bool> maybeShowLimitedOffer(BuildContext context) async {
   );
   return claimed == true;
 }
+
+/// Shows the sheet for an already-open [kind] on whatever screen is up.
+Future<void> showOfferSheet(
+  LimitedOfferKind kind, {
+  CancelReason? afterCancel,
+}) async {
+  final context = ToastWidget.navigatorKey.currentState?.overlay?.context;
+  if (context == null || !context.mounted) return;
+  final sub = Provider.of<SubscriptionProvider>(context, listen: false);
+  final pass = sub.passOfferFor(kind);
+  if (pass == null) return;
+  await CNBottomSheet.show<bool>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    showDragHandle: Platform.isIOS,
+    builder: (_) =>
+        _DropoffSheet(choice: null, pass: pass, afterCancel: afterCancel),
+  );
+}
+
+/// Why the sheet opened after a cancelled checkout: with a newly opened offer,
+/// or repeating one that was already running.
+enum CancelReason { fresh, repeat }
 
 /// Compact "offer ends in hh:mm:ss" line, for the paywall while the window
 /// is open. Renders nothing otherwise.
@@ -232,10 +255,12 @@ class _DropoffHomeBannerState extends State<DropoffHomeBanner> {
           widget.onTap();
         },
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFF6B35), Color(0xFFFF9A3C)],
+            gradient: LinearGradient(
+              colors: festive
+                  ? const [Color(0xFFB71C2C), Color(0xFFE0444F)]
+                  : const [Color(0xFFFF6B35), Color(0xFFFF9A3C)],
             ),
             borderRadius: BorderRadius.circular(18),
             boxShadow: [

@@ -1,14 +1,14 @@
+import 'package:wallrio/services/premium/pro_upsell.dart';
 import 'dart:async';
 import 'dart:io';
 
 import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
 import 'package:wallrio/services/packages/export.dart';
 import 'package:wallrio/ui/onboarding/export.dart';
-import 'package:wallrio/ui/widgets/dropoff_offer_sheet.dart';
 import 'package:wallrio/ui/widgets/pass_ending_banner.dart';
 import 'package:wallrio/ui/widgets/export.dart';
 
@@ -32,6 +32,9 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    ProUpsell.markSeen()
+        .then((_) => ProUpsell.showPendingApply())
+        .catchError((_) {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _prefetchMedia();

@@ -70,6 +70,7 @@ class WallActionProvider extends ChangeNotifier {
       } else {
         await Future.delayed(const Duration(milliseconds: 500));
         ToastWidget.showToast("Wallpaper Downloaded successfully");
+        ProUpsell.afterDownload();
         if (context.mounted) {
           Provider.of<AdsProvider>(context, listen: false).handleSuccessfulDownload(context);
         }
@@ -183,6 +184,7 @@ class WallActionProvider extends ChangeNotifier {
       final file = await WallCacheManager.instance.getSingleFile(url);
       await WallpaperManagerPlus().setLiveWallpaper(file);
       ToastWidget.showToast("Live wallpaper applied");
+      ProUpsell.afterApply();
     } catch (error) {
       ToastWidget.showToast("Failed to apply live wallpaper");
       logger.e(error);

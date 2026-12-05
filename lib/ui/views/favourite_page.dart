@@ -179,52 +179,64 @@ class FavouritePage extends StatelessWidget {
         feed.add('INLINE_BANNER_AD');
       }
     }
-    return feed;
+    return ProCards.insert(feed, isPro: UserProfile.plusMember);
   }
 
   Widget _buildListUI(BuildContext context) {
-    return Consumer<FavouriteProvider>(builder: (context, provider, _) {
-      final int columnsCount = ResponsiveHelper.getGridCrossAxisCount(context);
-      if (provider.isLoading) {
-        return SliverPadding(
+    return Consumer<FavouriteProvider>(
+      builder: (context, provider, _) {
+        final int columnsCount = ResponsiveHelper.getGridCrossAxisCount(
+          context,
+        );
+        if (provider.isLoading) {
+          return SliverPadding(
             padding: const EdgeInsets.only(left: 20, right: 20, bottom: 15),
             sliver: SliverGrid.count(
-                crossAxisCount: columnsCount,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                childAspectRatio: 0.55,
-                children: List.generate(
-                    columnsCount * 3,
-                    (index) => const ShimmerWidget(
-                          height: 100,
-                          width: double.infinity,
-                          radius: 25,
-                        ))));
-      }
-      List<Walls> walls = provider.wallList;
-      if (walls.isEmpty) {
-        return SliverFillRemaining(
-          child: Center(
-            child: Lottie.asset('assets/lottie/empty.json',
-                width: MediaQuery.of(context).size.width * 0.7),
-          ),
-        );
-      }
-      walls = walls.reversed.toList();
-      final feedItems = _buildFeedItems(walls, columnsCount);
+              crossAxisCount: columnsCount,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 0.55,
+              children: List.generate(
+                columnsCount * 3,
+                (index) => const ShimmerWidget(
+                  height: 100,
+                  width: double.infinity,
+                  radius: 25,
+                ),
+              ),
+            ),
+          );
+        }
+        List<Walls> walls = provider.wallList;
+        if (walls.isEmpty) {
+          return SliverFillRemaining(
+            child: Center(
+              child: Lottie.asset(
+                'assets/lottie/empty.json',
+                width: MediaQuery.of(context).size.width * 0.7,
+              ),
+            ),
+          );
+        }
+        walls = walls.reversed.toList();
+        final feedItems = _buildFeedItems(walls, columnsCount);
 
-      return SliverPadding(
-        padding: const EdgeInsets.only(left: 20, right: 20, bottom: 24),
-        sliver: SliverList(
-          delegate: SliverChildBuilderDelegate(
-            childCount: feedItems.length,
-            (context, index) {
+        return SliverPadding(
+          padding: const EdgeInsets.only(left: 20, right: 20, bottom: 24),
+          sliver: SliverList(
+            delegate: SliverChildBuilderDelegate(childCount: feedItems.length, (
+              context,
+              index,
+            ) {
               final item = feedItems[index];
               if (item == 'INLINE_BANNER_AD') {
                 return const InlineBannerAdWidget(
                   screenName: 'FavouritePage',
                   placementName: 'GridChunkBanner',
                 );
+              }
+              if (item == ProCards.marker) {
+                return const ProFeedCard(source: 'grid_card_favourites');
               }
               final rowItems = item as List<dynamic>;
               return Padding(

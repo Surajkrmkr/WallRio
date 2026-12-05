@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:wallrio/ui/widgets/pro_card.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wallrio/model/export.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/export.dart';
@@ -232,17 +233,22 @@ class _CollectionUnlockSheetState extends State<CollectionUnlockSheet> {
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
-                            color: Colors.white, strokeWidth: 2.5),
+                          color: Colors.white,
+                          strokeWidth: 2.5,
+                        ),
                       )
                     : Text(
                         product != null
                             ? 'Unlock for ${product.price}'
                             : 'Unlock Collection',
                         style: const TextStyle(
-                            fontWeight: FontWeight.w800, fontSize: 16),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
                       ),
               ),
             ),
+            const ProCollectionOption(),
             SizedBox(height: MediaQuery.of(context).padding.bottom + 10),
           ],
         ),
@@ -253,6 +259,7 @@ class _CollectionUnlockSheetState extends State<CollectionUnlockSheet> {
     if (ResponsiveHelper.isTablet(context)) {
       return Align(
         alignment: Alignment.bottomCenter,
+        heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 540),
           child: sheetContent,

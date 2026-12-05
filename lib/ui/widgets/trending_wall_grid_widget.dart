@@ -119,7 +119,7 @@ class TrendingWallGridWidget extends StatelessWidget {
         feed.add('INLINE_BANNER_AD');
       }
     }
-    return feed;
+    return ProCards.insert(feed, isPro: UserProfile.plusMember);
   }
 
   static final int _liveSeed = Random().nextInt(1 << 30);
@@ -182,6 +182,12 @@ class TrendingWallGridWidget extends StatelessWidget {
                 return const InlineBannerAdWidget(
                   screenName: 'ExploreFeed',
                   placementName: 'GridChunkBanner',
+                );
+              }
+              if (item == ProCards.marker) {
+                // isActionGrid is the Search tab's "Top Picks" grid.
+                return ProFeedCard(
+                  source: isActionGrid ? 'grid_card_search' : 'grid_card_home',
                 );
               }
               final row = item as List<dynamic>;

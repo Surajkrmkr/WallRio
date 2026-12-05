@@ -54,28 +54,38 @@ class PlusSubscription extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 18),
       child: Ink(
         decoration: BoxDecoration(
-            gradient: const LinearGradient(
-                colors: [Color(0xFFFFE376), Color(0xFFF7B540)],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter),
-            borderRadius: BorderRadius.circular(20)),
-        child: Consumer<SubscriptionProvider>(builder: (context, provider, _) {
-          return Theme(
-            data: WallRioThemeData.getLightThemeData(
-                isDarkTheme: false, context: context),
-            child: Material(
-              color: Colors.transparent,
-              child: Column(
-                children: provider.products
-                    .where((product) => !product.id.contains('collection'))
-                    .map((product) => _buildSubscriptonTile(context,
-                        product: product,
-                        activeSubscription: provider.subscriptionDaysLeft))
-                    .toList(),
+          gradient: const LinearGradient(
+            colors: [Color(0xFFFFE376), Color(0xFFF7B540)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Consumer<SubscriptionProvider>(
+          builder: (context, provider, _) {
+            return Theme(
+              data: WallRioThemeData.getLightThemeData(
+                isDarkTheme: false,
+                context: context,
               ),
-            ),
-          );
-        }),
+              child: Material(
+                color: Colors.transparent,
+                child: Column(
+                  children: provider.products
+                      .where((product) => !product.id.contains('collection'))
+                      .map(
+                        (product) => _buildSubscriptonTile(
+                          context,
+                          product: product,
+                          activeSubscription: provider.subscriptionDaysLeft,
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

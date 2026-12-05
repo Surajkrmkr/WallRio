@@ -173,27 +173,29 @@ class _GridPageState extends State<GridPage> {
         feed.add('INLINE_BANNER_AD');
       }
     }
-    return feed;
+    return ProCards.insert(feed, isPro: UserProfile.plusMember);
   }
 
   Widget _buildListUI(BuildContext context) {
     final columnsCount = ResponsiveHelper.getGridCrossAxisCount(context);
     return SliverPadding(
       padding: const EdgeInsets.only(left: 16, right: 16, bottom: 24),
-      sliver: Consumer<WallRio>(builder: (context, provider, _) {
-        final walls = widget.isSearchMode
-            ? List<Walls?>.from(provider.queryWallList)
-            : widget.walls;
+      sliver: Consumer<WallRio>(
+        builder: (context, provider, _) {
+          final walls = widget.isSearchMode
+              ? List<Walls?>.from(provider.queryWallList)
+              : widget.walls;
 
-        final pagedWalls = walls.length > provider.visibleCount
-            ? walls.sublist(0, provider.visibleCount)
-            : walls;
+          final pagedWalls = walls.length > provider.visibleCount
+              ? walls.sublist(0, provider.visibleCount)
+              : walls;
 
-        final feedItems = _buildFeedItems(pagedWalls, columnsCount);
-        return SliverList(
-          delegate: SliverChildBuilderDelegate(
-            childCount: feedItems.length,
-            (context, index) {
+          final feedItems = _buildFeedItems(pagedWalls, columnsCount);
+          return SliverList(
+            delegate: SliverChildBuilderDelegate(childCount: feedItems.length, (
+              context,
+              index,
+            ) {
               final item = feedItems[index];
               if (item == 'INLINE_BANNER_AD') {
                 return const InlineBannerAdWidget(
@@ -201,17 +203,30 @@ class _GridPageState extends State<GridPage> {
                   placementName: 'GridChunkBanner',
                 );
               }
+              if (item == ProCards.marker) {
+                return ProFeedCard(
+                  source: widget.isSearchMode
+                      ? 'grid_card_search'
+                      : 'grid_card_category',
+                );
+              }
               return _buildWallRow(
-                  item as List<dynamic>, columnsCount, context);
-            },
-          ),
-        );
-      }),
+                item as List<dynamic>,
+                columnsCount,
+                context,
+              );
+            }),
+          );
+        },
+      ),
     );
   }
 
   Widget _buildWallRow(
-      List<dynamic> rowItems, int columnsCount, BuildContext context) {
+    List<dynamic> rowItems,
+    int columnsCount,
+    BuildContext context,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(

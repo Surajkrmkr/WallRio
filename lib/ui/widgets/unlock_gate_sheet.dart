@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import 'package:cupertino_native_better/cupertino_native_better.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:wallrio/model/user_profile_model.dart';
 import 'package:wallrio/provider/export.dart';
 import 'package:wallrio/services/app_theme_tokens.dart';
 import 'package:wallrio/services/economy.dart';
+import 'package:wallrio/services/premium/pro_upsell.dart';
 import 'package:wallrio/services/theme_data.dart';
 import 'package:wallrio/ui/onboarding/screens/onboarding_screen4.dart';
 import 'package:wallrio/ui/views/rewards_hub_page.dart';
@@ -30,6 +32,19 @@ Future<void> showUnlockGate(
   String? title,
   String? imageUrl,
 }) {
+  if (Platform.isMacOS) {
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (pageContext) => OnboardingScreen4(
+          source: 'macos_unlock_gate',
+          onComplete: () {
+            Navigator.of(pageContext).pop();
+            if (context.mounted && UserProfile.plusMember) onUnlocked();
+          },
+        ),
+      ),
+    );
+  }
   final progression = Provider.of<ProgressionProvider>(context, listen: false);
   final ads = Provider.of<AdsProvider>(context, listen: false);
   return CNBottomSheet.show(
@@ -130,6 +145,7 @@ class _UnlockGateSheetState extends State<_UnlockGateSheet> {
       widget.hostContext,
       popOnDismiss: false,
       onRewarded: () {
+        ProUpsell.afterRewarded();
         if (!mounted) return;
         if (widget.progression.diamondsBalance >= _cost) _unlock();
       },
@@ -272,19 +288,20 @@ class _UnlockGateSheetState extends State<_UnlockGateSheet> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  TextButton(
-                    onPressed: _openRewardsHub,
-                    child: Text(
-                      adsLeftToday
-                          ? '$adsRemainingToday reward ads left today  ·  More ways to earn'
-                          : 'More ways to earn Diamonds',
-                      style: TextStyle(
-                        color: colors.textSecondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                  if (!Platform.isMacOS)
+                    TextButton(
+                      onPressed: _openRewardsHub,
+                      child: Text(
+                        adsLeftToday
+                            ? '$adsRemainingToday reward ads left today  ·  More ways to earn'
+                            : 'More ways to earn Diamonds',
+                        style: TextStyle(
+                          color: colors.textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),
