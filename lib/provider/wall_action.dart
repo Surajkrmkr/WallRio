@@ -214,12 +214,33 @@ class WallActionProvider extends ChangeNotifier {
       final file = await WallCacheManager.instance.getSingleFile(url);
       await WallpaperManagerPlus().setWallpaper(file, wallLocation);
       ToastWidget.showToast("Wallpaper applied successfully");
+      // One prompt per apply: Pro only if the keyboard match did not show.
+      _offerKeyloomMatch(url, wallId, wallLocation).then((shown) {
+        if (!shown) ProUpsell.afterApply();
+      });
     } catch (error) {
       ToastWidget.showToast("Failed to apply wallpaper");
       logger.e(error);
     } finally {
       setIsApplying = false;
     }
+  }
+
+  /// Ecosystem W1: after a wallpaper is set, maybe offer to match the keyboard.
+  /// Fire-and-forget; the dialog's context is gone by now, so use the app navigator.
+  Future<bool> _offerKeyloomMatch(String url, int? wallId, int wallLocation) {
+    final surface = wallLocation == 2 ? 'lockscreen' : 'wallpaper_set';
+    return KeyloomHandoff.maybePrompt(
+      url: url,
+      wallId: wallId,
+      surface: surface,
+      show: (palette) async {
+        final ctx = ToastWidget.navigatorKey.currentContext;
+        if (ctx == null || !ctx.mounted) return;
+        await MatchKeyboardSheet.show(ctx,
+            palette: palette, surface: surface, wallId: wallId);
+      },
+    );
   }
 
   /// Sets wallpaper on macOS natively using AppleScript.

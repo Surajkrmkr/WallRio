@@ -1,5 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.shadowteam.wallrio">
+    <queries>
+        <package android:name="com.keyloom.keyboard" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="keyloom" />
+        </intent>
+    </queries>
     <application
         android:label="WallRio"
         android:name="${applicationName}"
