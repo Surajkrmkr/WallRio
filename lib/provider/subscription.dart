@@ -1,13 +1,14 @@
-import 'dart:async' show Future, Stream, StreamSubscription, Timer;
+import 'dart:async' show Future, Stream, StreamSubscription, Timer, unawaited;
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:wallrio/model/user_profile_model.dart';
 import 'package:wallrio/services/export.dart';
 import 'package:wallrio/services/packages/export.dart';
+import 'package:wallrio/services/premium/apple_introductory_offer.dart';
 import 'package:wallrio/services/premium/debug_offer_preview.dart';
 import 'package:wallrio/services/premium/limited_offers.dart';
 import 'package:wallrio/services/premium/pass_access.dart';
@@ -15,36 +16,41 @@ import 'package:wallrio/services/premium/pass_lifecycle.dart';
 import 'package:wallrio/services/premium/play_offer_adapter.dart';
 import 'package:wallrio/ui/widgets/toast_widget.dart';
 
-class SubscriptionProvider extends ChangeNotifier {
+class SubscriptionProvider extends ChangeNotifier with WidgetsBindingObserver {
   static const String keyPlusMember = 'user_is_plus_member';
   static const String keyExpiryDate = 'user_subscription_expiry';
 
   late final PremiumService _service;
   StreamSubscription<bool>? _purchaseSub;
+  StreamSubscription<void>? _entitlementSub;
 
   bool isSubscriptionLoading = false;
   bool isSubcriptionAnimating = false;
 
-  static final String lifetimeProductId = Platform.isIOS
+  // macOS shares the iOS App Store record (universal purchase), so it uses the same products.
+  static bool get _usesApplePurchases => Platform.isIOS || Platform.isMacOS;
+
+  static final String lifetimeProductId = _usesApplePurchases
       ? 'com.wallrio.ios.lifetime_pro'
       : 'com.wallrio.lifetime_pro';
   static const String androidSubscriptionProductId = 'wallrio_pro';
-  static final String monthlyProductId = Platform.isIOS
+  static final String monthlyProductId = _usesApplePurchases
       ? 'com.wallrio.ios.monthly_28'
       : androidSubscriptionProductId;
-  static final String quaterlyProductId = Platform.isIOS
+  static final String quaterlyProductId = _usesApplePurchases
       ? 'com.wallrio.ios.quaterly_84'
       : androidSubscriptionProductId;
-  static final String yearlyProductId = Platform.isIOS
+  static final String yearlyProductId = _usesApplePurchases
       ? 'com.wallrio.ios.yearly_365'
       : androidSubscriptionProductId;
 
-  final Set<String> productIDs = Platform.isIOS
+  final Set<String> productIDs = _usesApplePurchases
       ? {
           lifetimeProductId,
           monthlyProductId,
           quaterlyProductId,
           yearlyProductId,
+          ...AppleOfferIds.all,
         }
       : {
           lifetimeProductId,
@@ -59,18 +65,27 @@ class SubscriptionProvider extends ChangeNotifier {
 
   /// True while the limited-time drop-off offer window is open.
   bool _dropoffActive = false;
-  bool get dropoffActive => _dropoffActive;
+  bool get dropoffActive =>
+      _dropoffActive && (!_sellsOfferTwins || dropoffPassOffer != null);
 
   /// Which limited offer is open right now (exit, comeback or nudge), or null.
   LimitedOfferKind? _activeKind;
-  LimitedOfferKind? get activeOfferKind => _activeKind;
+  LimitedOfferKind? get activeOfferKind => dropoffActive ? _activeKind : null;
   Timer? _dropoffTimer;
 
   final PublishSubject<bool> _successPurchased = PublishSubject<bool>();
   Stream<bool> get successPurchasedStream => _successPurchased.stream;
 
   SubscriptionProvider() {
-    _service = Platform.isIOS ? IOSPremiumService() : AndroidPremiumService();
+    _service = _usesApplePurchases
+        ? IOSPremiumService()
+        : AndroidPremiumService();
+    WidgetsBinding.instance.addObserver(this);
+    if (_service case final IOSPremiumService appleService) {
+      _entitlementSub = appleService.entitlementUpdates.listen((_) {
+        notifyListeners();
+      });
+    }
     _restoreDropoff();
     _purchaseSub = _service.successPurchasedStream.listen((event) {
       // Someone who just bought needs no nudge about buying.
@@ -79,6 +94,36 @@ class SubscriptionProvider extends ChangeNotifier {
       notifyListeners();
     });
   }
+
+  /// The paywall swaps in discounted twins: Play passes or App Store plans.
+  static bool get _sellsOfferTwins =>
+      _usesApplePurchases || (Platform.isAndroid && PassAccess.passesOnly);
+
+  /// Platforms that open offer windows themselves (the Mac paywall does not).
+  static bool get _startsOffers =>
+      Platform.isIOS || (Platform.isAndroid && PassAccess.passesOnly);
+
+  /// When the user's last Pro (pass or App Store plan) ended.
+  DateTime? get _proEndedAt => _usesApplePurchases
+      ? IOSPremiumService.lapsedAt
+      : PassLifecycle.expiresAt;
+
+  bool get _hadPro => _usesApplePurchases
+      ? IOSPremiumService.lapsedAt != null
+      : PassLifecycle.hadPass;
+
+  /// "3-day free trial" when the App Store will give this user one, else null.
+  String? appleTrialText(ProductDetails product) =>
+      _service is IOSPremiumService ? _service.trialText(product.id) : null;
+
+  AppleIntroductoryOffer? appleIntroductoryOffer(ProductDetails product) =>
+      _service is IOSPremiumService
+      ? _service.introductoryOffer(product.id)
+      : null;
+
+    bool get _hasAppleIntroductoryOffer =>
+      _usesApplePurchases &&
+      _rawProducts.any((product) => appleIntroductoryOffer(product) != null);
 
   bool get isLoading => _service.isLoading;
   bool get isSupported => _service is AndroidPremiumService
@@ -89,7 +134,8 @@ class SubscriptionProvider extends ChangeNotifier {
   /// product per offer (the plain plan plus any trial or discount the user
   /// qualifies for); this collapses them to one product per base plan, picking
   /// the best offer. Lifetime, collection and iOS products pass through as is.
-  List<ProductDetails> get _rawProducts => DebugOfferPreview.enabled
+  List<ProductDetails> get _rawProducts =>
+      Platform.isAndroid && DebugOfferPreview.enabled
       ? DebugOfferPreview.apply<ProductDetails>(_service.products)
       : _service.products;
 
@@ -98,11 +144,11 @@ class SubscriptionProvider extends ChangeNotifier {
   /// hidden.
   List<ProductDetails> get products {
     final all = _collapsedProducts;
-    if (!Platform.isAndroid || !PassAccess.passesOnly) return all;
-    final window = _dropoffActive ? dropoffPassOffer : null;
+    if (!_sellsOfferTwins) return all;
+    final window = dropoffActive ? dropoffPassOffer : null;
     return [
       for (final p in all)
-        if (PassAccess.isOfferId(p.id)
+        if (LimitedOffers.isOfferProductId(p.id)
             ? (window != null && p.id == window.offer.id)
             : !(window != null && p.id == window.regular.id))
           p,
@@ -117,7 +163,14 @@ class SubscriptionProvider extends ChangeNotifier {
 
   /// The discounted pass sold by [kind], or null when Play cannot sell it.
   DropoffPassOffer? passOfferFor(LimitedOfferKind kind) {
-    if (!Platform.isAndroid || !PassAccess.passesOnly) return null;
+    if (!_sellsOfferTwins ||
+        UserProfile.plusMember ||
+        _hasAppleIntroductoryOffer) {
+      return null;
+    }
+    if (_service case final IOSPremiumService appleService) {
+      if (!appleService.hasVerifiedCustomerInfo || _hadPro) return null;
+    }
     ProductDetails? offer;
     ProductDetails? regular;
     for (final p in _collapsedProducts) {
@@ -131,9 +184,8 @@ class SubscriptionProvider extends ChangeNotifier {
 
   /// Whether an offer exists to sell during the window: a discounted
   /// subscription, or the discounted pass when only passes are sold.
-  bool get dropoffAvailable => PassAccess.passesOnly
-      ? dropoffPassOffer != null
-      : dropoffChoice != null;
+  bool get dropoffAvailable =>
+      PassAccess.passesOnly ? dropoffPassOffer != null : dropoffChoice != null;
 
   List<ProductDetails> get _collapsedProducts {
     final raw = _rawProducts;
@@ -206,7 +258,7 @@ class SubscriptionProvider extends ChangeNotifier {
   /// Whether to show the one-time offer now: a free user, an offer exists and
   /// the window has never been opened.
   bool get shouldShowDropoff =>
-      Platform.isAndroid &&
+      _startsOffers &&
       !UserProfile.plusMember &&
       !DropoffOffer.wasShown &&
       // Another offer is already open: don't stack a second one on top.
@@ -228,7 +280,7 @@ class SubscriptionProvider extends ChangeNotifier {
   /// Only returned when Play can actually sell it, so a window is never spent
   /// on an offer nobody can buy.
   LimitedOfferKind? get nextUnpromptedOffer {
-    if (!Platform.isAndroid || !PassAccess.passesOnly) return null;
+    if (!_startsOffers) return null;
     final now = DateTime.now();
     // Debug builds only (compiled out of release): `--dart-define=OFFER_TEST=
     // nudge` or `comeback` pretends this account never bought, or bought and
@@ -240,8 +292,8 @@ class SubscriptionProvider extends ChangeNotifier {
       now: now,
       passExpiresAt: testCase == 'comeback'
           ? now.subtract(const Duration(days: 1))
-          : PassLifecycle.expiresAt,
-      hadPass: testCase == 'nudge' ? false : PassLifecycle.hadPass,
+          : _proEndedAt,
+      hadPass: testCase == 'nudge' ? false : _hadPro,
     );
     if (kind == null) return null;
     return passOfferFor(kind) == null ? null : kind;
@@ -479,9 +531,22 @@ class DropoffPassOffer {
 
   /// Which limited offer sells this pass.
   final LimitedOfferKind kind;
-  const DropoffPassOffer(
-      {required this.offer, required this.regular, required this.kind});
+  const DropoffPassOffer({
+    required this.offer,
+    required this.regular,
+    required this.kind,
+  });
 
-  int get percentOff =>
-      ((1 - offer.rawPrice / regular.rawPrice) * 100).round();
+  int get percentOff => ((1 - offer.rawPrice / regular.rawPrice) * 100).round();
+
+  /// App Store twins are subscriptions that renew at the offer price.
+  bool get renews => !PassAccess.isPass(offer.id);
+
+  String get planName => PassAccess.isPass(offer.id)
+      ? PassAccess.title(offer.id)
+      : offer.id.contains('yearly')
+      ? '1-year Pro'
+      : '3-month Pro';
+
+  String get periodName => offer.id.contains('yearly') ? 'year' : '3 months';
 }

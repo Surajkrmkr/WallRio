@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wallrio/services/dropoff_offer.dart';
 import 'package:wallrio/services/premium/pass_access.dart';
@@ -30,18 +32,44 @@ extension LimitedOfferKindInfo on LimitedOfferKind {
   }
 
   /// The discounted twin this offer sells.
-  String get offerProductId => this == LimitedOfferKind.nudge
-      ? PassAccess.quarterlyNudgeId
-      : PassAccess.yearlyDropoffId;
+  String get offerProductId => AppleOfferIds.applies
+      ? (this == LimitedOfferKind.nudge
+          ? AppleOfferIds.quarterly
+          : AppleOfferIds.yearly)
+      : (this == LimitedOfferKind.nudge
+          ? PassAccess.quarterlyNudgeId
+          : PassAccess.yearlyDropoffId);
 
-  /// The regular pass the twin undercuts (hidden while the offer is open).
-  String get regularProductId => this == LimitedOfferKind.nudge
-      ? PassAccess.quarterlyId
-      : PassAccess.yearlyId;
+  /// The regular plan the twin undercuts (hidden while the offer is open).
+  String get regularProductId => AppleOfferIds.applies
+      ? (this == LimitedOfferKind.nudge
+          ? AppleOfferIds.regularQuarterly
+          : AppleOfferIds.regularYearly)
+      : (this == LimitedOfferKind.nudge
+          ? PassAccess.quarterlyId
+          : PassAccess.yearlyId);
+}
+
+/// App Store twins of the regular subscriptions. Unlike the Android passes
+/// they auto-renew, at the discounted price.
+class AppleOfferIds {
+  AppleOfferIds._();
+
+  static bool get applies => Platform.isIOS || Platform.isMacOS;
+
+  static const String yearly = 'com.wallrio.ios.yearly_365_dropoff';
+  static const String quarterly = 'com.wallrio.ios.quaterly_84_nudge';
+  static const String regularYearly = 'com.wallrio.ios.yearly_365';
+  static const String regularQuarterly = 'com.wallrio.ios.quaterly_84';
+  static const Set<String> all = {yearly, quarterly};
 }
 
 class LimitedOffers {
   LimitedOffers._();
+
+  /// Whether [productId] is a discounted twin (Play pass or App Store plan).
+  static bool isOfferProductId(String productId) =>
+      PassAccess.isOfferId(productId) || AppleOfferIds.all.contains(productId);
 
   static const String keyComebackStartedAt = 'offer_comeback_started_at';
   static const String keyComebackForExpiry = 'offer_comeback_for_expiry';
