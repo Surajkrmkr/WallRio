@@ -297,7 +297,34 @@ class _NavigationPageState extends State<NavigationPage>
               },
               child: Stack(
                 children: [
-                  _buildTabs(provider.index),
+                  // Christmas season: a light snowfall over every tab.
+                  WinterSnowfall(
+                    enabled: Winter.christmasActive,
+                    // Snow only on Explore: no animation on the other tabs.
+                    paused: provider.index != 0,
+                    child: _buildTabs(provider.index),
+                  ),
+                  // An open offer stays claimable away from the home banner.
+                  if (!UserProfile.plusMember &&
+                      (provider.index != 0 || _scrolledDown))
+                    Positioned(
+                      bottom: 12,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: DropoffFloatingBar(
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => OnboardingScreen4(
+                                source: 'offer_bar',
+                                onComplete: () => Navigator.pop(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   if (_showPromoBanner && !UserProfile.plusMember)
                     // Free users: the body already ends above the sticky
                     // banner and tab bar (extendBody is off), so only a gap.
@@ -314,17 +341,25 @@ class _NavigationPageState extends State<NavigationPage>
               mainAxisSize: MainAxisSize.min,
               children: [
                 _buildStickyBanner(provider),
-                RepaintBoundary(
-                  child: Platform.isIOS
-                      ? _buildCupertinoTabBar(provider, isDarkMode)
-                      : AnimatedSlide(
-                          offset: provider.visible
-                              ? Offset.zero
-                              : const Offset(0, 1.6),
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOutCubic,
-                          child: _buildCustomTabBar(provider, isDarkMode),
-                        ),
+                // iPhone Duo unfolded shows the tabs in its side rail instead.
+                Visibility(
+                  visible: !duoRail,
+                  maintainState: true,
+                  child: RepaintBoundary(
+                    // iOS keeps Apple's native tab bar all year: it flattens custom
+                    // images to one colour, so the Christmas nav icons are
+                    // Android-only.
+                    child: Platform.isIOS
+                        ? _buildCupertinoTabBar(provider, isDarkMode)
+                        : AnimatedSlide(
+                            offset: provider.visible
+                                ? Offset.zero
+                                : const Offset(0, 1.6),
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            child: _buildCustomTabBar(provider, isDarkMode),
+                          ),
+                  ),
                 ),
               ],
             ),
@@ -397,40 +432,46 @@ class _NavigationPageState extends State<NavigationPage>
         16,
         MediaQuery.of(context).padding.bottom + (isTablet ? 18 : 12),
       ),
-      child: _glassPill(
-        isDarkMode,
-        height: barHeight,
-        padding: const EdgeInsets.all(5),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final slot = constraints.maxWidth / mainTabs.length;
-            final sel = mainTabs.indexOf(provider.index);
-            return Stack(
-              children: [
-                if (sel >= 0)
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    left: slot * sel,
-                    top: 0,
-                    bottom: 0,
-                    width: slot,
-                    child: DecoratedBox(
-                      decoration: _selectedDecoration(context),
-                    ),
-                  ),
-                Row(
-                  children: [
-                    for (final i in mainTabs)
-                      SizedBox(
-                        width: slot,
-                        child: _buildNavItem(i, provider, isDarkMode),
+      // Christmas season: snow draped over the top of the bar.
+      child: SnowDrape(
+        enabled: Winter.christmasActive && Platform.isAndroid,
+        radius: barHeight / 2,
+        thickness: 11 * Christmas.scaleOf(context),
+        child: _glassPill(
+          isDarkMode,
+          height: barHeight,
+          padding: const EdgeInsets.all(5),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final slot = constraints.maxWidth / mainTabs.length;
+              final sel = mainTabs.indexOf(provider.index);
+              return Stack(
+                children: [
+                  if (sel >= 0)
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      left: slot * sel,
+                      top: 0,
+                      bottom: 0,
+                      width: slot,
+                      child: DecoratedBox(
+                        decoration: _selectedDecoration(context),
                       ),
-                  ],
-                ),
-              ],
-            );
-          },
+                    ),
+                  Row(
+                    children: [
+                      for (final i in mainTabs)
+                        SizedBox(
+                          width: slot,
+                          child: _buildNavItem(i, provider, isDarkMode),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -557,6 +598,15 @@ class _NavigationPageState extends State<NavigationPage>
                     isSelected &&
                     controller.hasClients &&
                     controller.positions.any((p) => p.pixels > 800);
+                // Christmas season: 3D icons (the up-arrow still takes over
+                // when the tab is scrolled down).
+                if (Winter.christmasActive && !scrolled && Platform.isAndroid) {
+                  return ChristmasNavIcon(
+                    asset: Christmas.navAssets[index],
+                    selected: isSelected,
+                    size: isTablet ? 30 : 26,
+                  );
+                }
                 return Icon(
                   scrolled
                       ? Icons.arrow_upward_rounded

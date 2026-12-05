@@ -36,34 +36,65 @@ const List<Color> _bulbColors = [
   Color(0xFF46BEFF),
 ];
 
+/// Red, green and gold: the Christmas string of lights.
+const List<Color> christmasBulbColors = [
+  Color(0xFFE5383B),
+  Color(0xFF2FBF71),
+  Color(0xFFFFC53D),
+  Color(0xFFE5383B),
+  Color(0xFF2FBF71),
+];
+
 /// A thin string of twinkling coloured bulbs running around [child].
-class DiwaliLights extends StatefulWidget {
+class DiwaliLights extends StatelessWidget {
   final Widget child;
   const DiwaliLights({super.key, required this.child});
 
   @override
-  State<DiwaliLights> createState() => _DiwaliLightsState();
+  Widget build(BuildContext context) =>
+      FestiveLights(enabled: Diwali.active, colors: _bulbColors, child: child);
 }
 
-class _DiwaliLightsState extends State<DiwaliLights>
+/// The same hand-draped string of lights for any festival: [enabled] switches
+/// it on (callers pass their own date check) and [colors] picks the bulbs.
+class FestiveLights extends StatefulWidget {
+  final Widget child;
+  final bool enabled;
+  final List<Color> colors;
+  const FestiveLights({
+    super.key,
+    required this.child,
+    required this.enabled,
+    required this.colors,
+  });
+
+  @override
+  State<FestiveLights> createState() => _FestiveLightsState();
+}
+
+class _FestiveLightsState extends State<FestiveLights>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
+  // Only created when the lights are actually on, so an off-season widget
+  // never starts a ticker (and never builds one while being disposed).
+  AnimationController? _c;
+
+  AnimationController get _controller => _c ??= AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 4800),
   )..repeat();
 
   @override
   void dispose() {
-    _c.dispose();
+    _c?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!Diwali.active) return widget.child;
+    if (!widget.enabled) return widget.child;
     return RepaintBoundary(
       child: CustomPaint(
-        foregroundPainter: _LightsPainter(_c),
+        foregroundPainter: _LightsPainter(_controller, widget.colors),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           child: widget.child,

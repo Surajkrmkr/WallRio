@@ -67,6 +67,28 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
+            android:name=".icon_winter"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/launcher_icon_winter"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon_christmas"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/launcher_icon_christmas"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
             android:name=".icon_cosmic_galaxy"
             android:enabled="false"
             android:exported="true"

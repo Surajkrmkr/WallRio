@@ -12,6 +12,34 @@
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleIcons</key>
+	<dict>
+		<key>CFBundleAlternateIcons</key>
+		<dict>
+			<key>Winter</key>
+			<dict>
+				<key>CFBundleIconName</key>
+				<string>Winter</string>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>Winter</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+			<key>Christmas</key>
+			<dict>
+				<key>CFBundleIconName</key>
+				<string>Christmas</string>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>Christmas</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+		</dict>
+	</dict>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>

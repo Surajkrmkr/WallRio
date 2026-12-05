@@ -102,6 +102,7 @@ flutter:
   assets:
     - assets/
     - assets/lottie/
+    - assets/christmas/
     - assets/app_icon/
     - assets/icons/
 

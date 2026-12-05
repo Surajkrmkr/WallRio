@@ -91,14 +91,27 @@ class PersonalizationProvider extends ChangeNotifier {
   /// Applies the stored app icon preference to the Android system.
   /// This ensures the launcher icon stays in sync after reinstalls or updates.
   Future<void> _syncIconWithSystem() async {
-    if (_personalization == null || !Platform.isAndroid) return;
+    if (_personalization == null) return;
     try {
-      // During Diwali, users on the default icon get the festive one. It is
-      // never written to their saved preference, so it reverts on its own
-      // once the festival window ends. A icon they picked themselves wins.
       var key = _personalization!.activeAppIcon;
-      if (Diwali.active && key == 'icon_default') key = Diwali.iconKey;
-      await _iconChannel.invokeMethod('setIcon', {'iconKey': key});
+      // Android only: on iOS the Christmas icon is the build's primary icon
+      // for December (ASSETCATALOG_COMPILER_APPICON_NAME), so no pop-up.
+      if (key == 'icon_default' && Platform.isAndroid) {
+        if (Winter.christmasActive) {
+          key = Winter.christmasIconKey;
+        } else if (Winter.active) {
+          key = Winter.iconKey;
+        } else if (Diwali.active) {
+          key = Diwali.iconKey;
+        }
+      }
+      if (Platform.isAndroid ||
+          (Platform.isIOS &&
+              (key == 'icon_default' ||
+                  key == Winter.iconKey ||
+                  key == Winter.christmasIconKey))) {
+        await _iconChannel.invokeMethod('setIcon', {'iconKey': key});
+      }
     } catch (e) {
       logger.e("Error syncing icon with system: $e");
     }
@@ -141,7 +154,11 @@ class PersonalizationProvider extends ChangeNotifier {
       _personalization!.activeAppIcon = iconKey;
       await _syncWithLocal();
       notifyListeners();
-      if (Platform.isAndroid) {
+      if (Platform.isAndroid ||
+          (Platform.isIOS &&
+              (iconKey == 'icon_default' ||
+                  iconKey == Winter.iconKey ||
+                  iconKey == Winter.christmasIconKey))) {
         await _iconChannel.invokeMethod('setIcon', {'iconKey': iconKey});
       }
       ToastWidget.showToast("App Icon updated!");

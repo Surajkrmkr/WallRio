@@ -68,20 +68,37 @@ class SliverAppBarWidget extends StatelessWidget {
               isActionReset: clearSearchedData,
             )
           : const SizedBox.shrink(),
-      // The Diwali light string insets the wordmark by 14px; pull it back so
-      // the logo still lines up with the other titles.
       titleSpacing: showBackBtn
           ? 4
-          : (Diwali.active && text == 'Wall' && secondaryText == 'Rio' ? 6 : 20),
+          : ((Diwali.active || Winter.active) &&
+                    text == 'Wall' &&
+                    secondaryText == 'Rio'
+                ? 6
+                : 20),
       toolbarHeight: toolbarHeight,
       centerTitle: centeredTitle,
       title: Consumer<DarkThemeProvider>(
         builder: (context, provider, _) {
           final isBrand = text == 'Wall' && secondaryText == 'Rio';
-          final festive = Diwali.active;
+          final festive = Diwali.active || Winter.active;
           final titleWidget = isBrand
               ? (festive
-                    ? DiwaliLights(child: _buildBrandWordmark(context))
+                    ? (Winter.active
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // Christmas season: Santa's sleigh crosses the
+                                // wordmark every so often.
+                                ChristmasSleigh(
+                                  enabled: Winter.christmasActive,
+                                  sleighWidth: 120 * Christmas.scaleOf(context),
+                                  child: _buildBrandWordmark(context),
+                                ),
+                                const SizedBox(width: 6),
+                                const WinterMark(),
+                              ],
+                            )
+                          : DiwaliLights(child: _buildBrandWordmark(context)))
                     : _buildBrandWordmark(context))
               : secondaryText.isEmpty
               ? (festive && !showBackBtn
@@ -93,10 +110,20 @@ class SliverAppBarWidget extends StatelessWidget {
                             style: Theme.of(context).textTheme.displayLarge,
                           ),
                           const SizedBox(width: 8),
-                          const DiwaliDiya(size: 26),
+                          Winter.active
+                              ? (Winter.christmasActive
+                                    ? ChristmasMascot(
+                                        kind: ChristmasMascot.kindFor(text),
+                                        size: 32,
+                                      )
+                                    : const WinterMark())
+                              : const DiwaliDiya(size: 26),
                         ],
                       )
-                    : Text(text, style: Theme.of(context).textTheme.displayLarge))
+                    : Text(
+                        text,
+                        style: Theme.of(context).textTheme.displayLarge,
+                      ))
               : Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

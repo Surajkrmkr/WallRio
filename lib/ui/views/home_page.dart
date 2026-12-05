@@ -377,6 +377,14 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
           ),
+          if (Winter.christmasActive)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: ChristmasMascot(
+                kind: ChristmasMascot.kindFor(title),
+                size: 38 * Christmas.scaleOf(context),
+              ),
+            ),
           if (onViewAll != null)
             GestureDetector(
               onTap: () {

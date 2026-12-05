@@ -54,6 +54,18 @@ const List<Map<String, dynamic>> kAppIconCatalog = [
     'imageAsset': 'assets/app_icon/icon_diwali.webp'
   },
   {
+    'key': 'icon_winter',
+    'name': 'Winter Glow',
+    'unlock': 0,
+    'imageAsset': 'assets/app_icon/icon_winter.webp'
+  },
+  {
+    'key': 'icon_christmas',
+    'name': 'Christmas Lights',
+    'unlock': 0,
+    'imageAsset': 'assets/app_icon/icon_christmas.webp'
+  },
+  {
     'key': 'icon_cosmic_galaxy',
     'name': 'Cosmic Galaxy',
     'unlock': 0,
@@ -341,10 +353,21 @@ class PersonalizationHubPage extends StatelessWidget {
   // ──────────────────────────────────────────────────────────
   Widget _buildAppIconsTab(BuildContext context,
       PersonalizationProvider provider, bool isDarkMode, bool hasSub) {
-    // The Diwali icon only shows up in the picker during the festival.
-    final icons = Diwali.active
-        ? kAppIconCatalog
-        : kAppIconCatalog.where((i) => i['key'] != Diwali.iconKey).toList();
+    final icons = kAppIconCatalog.where((icon) {
+      // iOS only has the default and the seasonal alternate icons; the rest
+      // are Android launcher aliases and would do nothing there.
+      if (Platform.isIOS &&
+          !const {'icon_default', Winter.iconKey, Winter.christmasIconKey}
+              .contains(icon['key'])) {
+        return false;
+      }
+      return switch (icon['key']) {
+        Diwali.iconKey => Diwali.active,
+        Winter.iconKey => Winter.active,
+        Winter.christmasIconKey => Winter.christmasActive,
+        _ => true,
+      };
+    }).toList();
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
