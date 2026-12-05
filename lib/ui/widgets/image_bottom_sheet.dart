@@ -48,7 +48,7 @@ class ImageBottomSheet extends StatelessWidget {
   void _applyImgHandler(BuildContext context) {
     final action = Provider.of<WallActionProvider>(context, listen: false);
     if (Platform.isAndroid) {
-      action.setWall(wallModel.url, context);
+      action.setWall(wallModel.url, context, wallId: wallModel.id);
     } else {
       action.saveToPhotos(context, wallModel.url);
     }
@@ -68,31 +68,34 @@ class ImageBottomSheet extends StatelessWidget {
           top: false,
           child: Padding(
             padding: const EdgeInsets.all(25),
-            child: Wrap(children: [
-              Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                Row(
+            child: Wrap(
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Expanded(
-                      child: Text(
-                        wallModel.name,
-                        style: Theme.of(context).textTheme.displayMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            wallModel.name,
+                            style: Theme.of(context).textTheme.displayMedium,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Text(
+                          "Designed By ${wallModel.author}",
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                      ],
                     ),
-                    Text(
-                      "Designed By ${wallModel.author}",
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Hero(
-                  tag: wallModel.url,
-                  child: SizedBox(
-                      height: MediaQuery.of(context).size.height * 0.5,
-                      width: double.infinity,
-                      child: ClipRRect(
+                    const SizedBox(height: 20),
+                    Hero(
+                      tag: wallModel.url,
+                      child: SizedBox(
+                        height: MediaQuery.of(context).size.height * 0.5,
+                        width: double.infinity,
+                        child: ClipRRect(
                           borderRadius: BorderRadius.circular(25),
                           child: Stack(
                             fit: StackFit.expand,
@@ -103,26 +106,35 @@ class ImageBottomSheet extends StatelessWidget {
                                 child: InkWell(
                                   onTap: () =>
                                       _onTapHandler(context, wallModel),
-                                  splashColor:
-                                      blackColor.withValues(alpha: 0.3),
+                                  splashColor: blackColor.withValues(
+                                    alpha: 0.3,
+                                  ),
                                 ),
                               ),
-                              VerifyIconWidget(visibility: !wallModel.isPremium)
+                              VerifyIconWidget(
+                                visibility: !wallModel.isPremium,
+                              ),
                             ],
-                          ))),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const AdsWidget(
+                      bottomPadding: 20,
+                      screenName: 'ImageBottomSheet',
+                      placementName: 'ModalBottomBanner',
+                    ),
+                    PrimaryBtnWidget(
+                      btnText: Platform.isAndroid ? "Apply" : "Save Image",
+                      onTap: () =>
+                          UserProfile.plusMember || !wallModel.isPremium
+                          ? _applyImgHandler(context)
+                          : _showPlusDialog(context),
+                    ),
+                  ],
                 ),
-                const AdsWidget(
-                  bottomPadding: 20,
-                  screenName: 'ImageBottomSheet',
-                  placementName: 'ModalBottomBanner',
-                ),
-                PrimaryBtnWidget(
-                    btnText: Platform.isAndroid ? "Apply" : "Save Image",
-                    onTap: () => UserProfile.plusMember || !wallModel.isPremium
-                        ? _applyImgHandler(context)
-                        : _showPlusDialog(context)),
-              ])
-            ]),
+              ],
+            ),
           ),
         ),
       ),

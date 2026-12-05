@@ -47,8 +47,9 @@ class _AutoWallpaperSettingsPageState extends State<AutoWallpaperSettingsPage>
 
   Future<void> _checkSystemStatus() async {
     if (!Platform.isAndroid) return;
-    final batteryDisabled = await isBatteryOptimizationDisabled ?? false;
-    final autoStartAvailable = await isAutoStartAvailable ?? false;
+    final batteryDisabled =
+        await AutoStart.isBatteryOptimizationDisabled() ?? false;
+    final autoStartAvailable = await AutoStart.isAutoStartSettingsAvailable();
     final prefs = await SharedPreferences.getInstance();
     final autoStartClicked = prefs.getBool('has_clicked_auto_start') ?? false;
 
@@ -88,63 +89,107 @@ class _AutoWallpaperSettingsPageState extends State<AutoWallpaperSettingsPage>
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 120),
-                child: Consumer4<AutoWallpaperProvider, WallRio,
-                    SubscriptionProvider, ProgressionProvider>(
-                  builder: (context, autoWall, wallRio, subProvider,
-                      progression, _) {
-                    final isPlusMember = UserProfile.plusMember;
+                child:
+                    Consumer4<
+                      AutoWallpaperProvider,
+                      WallRio,
+                      SubscriptionProvider,
+                      ProgressionProvider
+                    >(
+                      builder: (context, autoWall, wallRio, subProvider, progression, _) {
+                        final isPlusMember = UserProfile.plusMember;
 
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (autoWall.isEnabled && !_isCheckingStatus)
-                          _buildStatusBanner(isDarkMode),
-                        const SizedBox(height: 16),
-                        _sectionTitle(context, 'Configuration'),
-                        _sectionCardStyle(
-                          context,
-                          child: Column(
-                            children: [
-                              SwitchListTile(
-                                title: Text('Auto Change',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium),
-                                subtitle: Text('Rotate automatically',
-                                    style:
-                                        Theme.of(context).textTheme.labelSmall),
-                                value: autoWall.isEnabled,
-                                onChanged: (val) {
-                                  autoWall.setEnabled(val);
-                                  if (val) {
-                                    showDialog(
-                                      context: context,
-                                      builder: (context) =>
-                                          const BackgroundReliabilityDialog(),
-                                    ).then((_) => _checkSystemStatus());
-                                  }
-                                },
-                                contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 4),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(18)),
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (autoWall.isEnabled && !_isCheckingStatus)
+                              _buildStatusBanner(isDarkMode),
+                            const SizedBox(height: 16),
+                            _sectionTitle(context, 'Configuration'),
+                            _sectionCardStyle(
+                              context,
+                              child: Column(
+                                children: [
+                                  SwitchListTile(
+                                    title: Text(
+                                      'Auto Change',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleMedium,
+                                    ),
+                                    subtitle: Text(
+                                      'Rotate automatically',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.labelSmall,
+                                    ),
+                                    value: autoWall.isEnabled,
+                                    onChanged: (val) {
+                                      autoWall.setEnabled(val);
+                                      if (val) {
+                                        showDialog(
+                                          context: context,
+                                          builder: (context) =>
+                                              const BackgroundReliabilityDialog(),
+                                        ).then((_) => _checkSystemStatus());
+                                      }
+                                    },
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 4,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
+                                  ),
+                                  Opacity(
+                                    opacity: autoWall.isEnabled ? 1.0 : 0.5,
+                                    child: AbsorbPointer(
+                                      absorbing: !autoWall.isEnabled,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          _divider(context),
+                                          _tileHeader(
+                                            context,
+                                            'Change Frequency',
+                                          ),
+                                          _buildChipGroup(
+                                            options: ['1H', '6H', '12H', '1D'],
+                                            values: [60, 360, 720, 1440],
+                                            selectedValue: autoWall.interval,
+                                            onSelected: (val) =>
+                                                autoWall.setInterval(val),
+                                            isDarkMode: isDarkMode,
+                                          ),
+                                          const SizedBox(height: 16),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              Opacity(
-                                opacity: autoWall.isEnabled ? 1.0 : 0.5,
-                                child: AbsorbPointer(
-                                  absorbing: !autoWall.isEnabled,
+                            ),
+                            const SizedBox(height: 24),
+                            _sectionTitle(context, 'Behavior'),
+                            Opacity(
+                              opacity: autoWall.isEnabled ? 1.0 : 0.5,
+                              child: AbsorbPointer(
+                                absorbing: !autoWall.isEnabled,
+                                child: _sectionCardStyle(
+                                  context,
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      _divider(context),
-                                      _tileHeader(context, 'Change Frequency'),
+                                      _tileHeader(context, 'Target Screens'),
                                       _buildChipGroup(
-                                        options: ['1H', '6H', '12H', '1D'],
-                                        values: [60, 360, 720, 1440],
-                                        selectedValue: autoWall.interval,
+                                        options: ['Home', 'Lock', 'Both'],
+                                        values: [1, 2, 3],
+                                        selectedValue: autoWall.wallLocation,
                                         onSelected: (val) =>
-                                            autoWall.setInterval(val),
+                                            autoWall.setLocation(val),
                                         isDarkMode: isDarkMode,
                                       ),
                                       const SizedBox(height: 16),
@@ -152,181 +197,175 @@ class _AutoWallpaperSettingsPageState extends State<AutoWallpaperSettingsPage>
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        _sectionTitle(context, 'Behavior'),
-                        Opacity(
-                          opacity: autoWall.isEnabled ? 1.0 : 0.5,
-                          child: AbsorbPointer(
-                            absorbing: !autoWall.isEnabled,
-                            child: _sectionCardStyle(
-                              context,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _tileHeader(context, 'Target Screens'),
-                                  _buildChipGroup(
-                                    options: ['Home', 'Lock', 'Both'],
-                                    values: [1, 2, 3],
-                                    selectedValue: autoWall.wallLocation,
-                                    onSelected: (val) =>
-                                        autoWall.setLocation(val),
-                                    isDarkMode: isDarkMode,
-                                  ),
-                                  const SizedBox(height: 16),
-                                ],
-                              ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        _sectionTitle(context, 'Curated Sources',
-                            isPro: !isPlusMember),
-                        Opacity(
-                          opacity: autoWall.isEnabled ? 1.0 : 0.5,
-                          child: AbsorbPointer(
-                            absorbing: !autoWall.isEnabled,
-                            child: _sectionCardStyle(
+                            const SizedBox(height: 24),
+                            _sectionTitle(
                               context,
-                              child: Opacity(
-                                opacity: isPlusMember ? 1.0 : 0.5,
-                                child: AbsorbPointer(
-                                  absorbing: !isPlusMember,
-                                  child: Column(
-                                    children: [
-                                      _buildSourceExpansion(
-                                        context,
-                                        title: 'Categories',
-                                        count:
-                                            autoWall.selectedCategories.length,
-                                        children: [
-                                          _selectionList(
-                                            context,
-                                            items: wallRio.categories?.keys
-                                                    .toList() ??
-                                                [],
-                                            selectedItems:
-                                                autoWall.selectedCategories,
-                                            onToggle: (item) =>
-                                                autoWall.toggleCategory(item),
-                                          ),
-                                        ],
-                                      ),
-                                      _divider(context),
-                                      _buildSourceExpansion(
-                                        context,
-                                        title: 'Collections',
-                                        count:
-                                            autoWall.selectedCollections.length,
-                                        children: [
-                                          _collectionSelectionList(
-                                            context,
-                                            collections: wallRio.collections,
-                                            selectedItems:
-                                                autoWall.selectedCollections,
-                                            onToggle: (item) =>
-                                                autoWall.toggleCollection(item),
-                                            hasAccess: (collection) =>
-                                                _hasAccessToCollection(
-                                                    collection,
-                                                    subProvider,
-                                                    progression),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                              'Curated Sources',
+                              isPro: !isPlusMember,
                             ),
-                          ),
-                        ),
-                        if (!isPlusMember)
-                          Opacity(
-                            opacity: autoWall.isEnabled ? 1.0 : 0.5,
-                            child: _proUpgradeHint(
-                                'Upgrade to Pro to filter by categories & collections'),
-                          ),
-                        const SizedBox(height: 24),
-                        _sectionTitle(context, 'Color Preference',
-                            isPro: !isPlusMember),
-                        Opacity(
-                          opacity: autoWall.isEnabled ? 1.0 : 0.5,
-                          child: AbsorbPointer(
-                            absorbing: !autoWall.isEnabled,
-                            child: _sectionCardStyle(
-                              context,
-                              child: Opacity(
-                                opacity: isPlusMember ? 1.0 : 0.5,
-                                child: AbsorbPointer(
-                                  absorbing: !isPlusMember,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(20.0),
-                                    child: Wrap(
-                                      spacing: 12,
-                                      runSpacing: 12,
-                                      children: wallRio.colors.map((color) {
-                                        final isSelected = autoWall
-                                            .selectedColors
-                                            .contains(color.toARGB32());
-                                        return GestureDetector(
-                                          onTap: () => autoWall
-                                              .toggleColor(color.toARGB32()),
-                                          child: AnimatedContainer(
-                                            duration: const Duration(
-                                                milliseconds: 200),
-                                            width: 40,
-                                            height: 40,
-                                            decoration: BoxDecoration(
-                                              color: color,
-                                              shape: BoxShape.circle,
-                                              border: Border.all(
-                                                color: isSelected
-                                                    ? const Color(0xFF37C3A3)
-                                                    : Colors.white
-                                                        .withValues(alpha: 0.1),
-                                                width: isSelected ? 3 : 1,
+                            Opacity(
+                              opacity: autoWall.isEnabled ? 1.0 : 0.5,
+                              child: AbsorbPointer(
+                                absorbing: !autoWall.isEnabled,
+                                child: _sectionCardStyle(
+                                  context,
+                                  child: Opacity(
+                                    opacity: isPlusMember ? 1.0 : 0.5,
+                                    child: AbsorbPointer(
+                                      absorbing: !isPlusMember,
+                                      child: Column(
+                                        children: [
+                                          _buildSourceExpansion(
+                                            context,
+                                            title: 'Categories',
+                                            count: autoWall
+                                                .selectedCategories
+                                                .length,
+                                            children: [
+                                              _selectionList(
+                                                context,
+                                                items:
+                                                    wallRio.categories?.keys
+                                                        .toList() ??
+                                                    [],
+                                                selectedItems:
+                                                    autoWall.selectedCategories,
+                                                onToggle: (item) => autoWall
+                                                    .toggleCategory(item),
                                               ),
-                                              boxShadow: [
-                                                if (isSelected)
-                                                  BoxShadow(
-                                                    color:
-                                                        const Color(0xFF37C3A3)
-                                                            .withValues(
-                                                                alpha: 0.3),
-                                                    blurRadius: 8,
-                                                    spreadRadius: 1,
-                                                  )
-                                              ],
-                                            ),
-                                            child: isSelected
-                                                ? const Icon(
-                                                    Icons.check_rounded,
-                                                    color: Colors.white,
-                                                    size: 18)
-                                                : null,
+                                            ],
                                           ),
-                                        );
-                                      }).toList(),
+                                          _divider(context),
+                                          _buildSourceExpansion(
+                                            context,
+                                            title: 'Collections',
+                                            count: autoWall
+                                                .selectedCollections
+                                                .length,
+                                            children: [
+                                              _collectionSelectionList(
+                                                context,
+                                                collections:
+                                                    wallRio.collections,
+                                                selectedItems: autoWall
+                                                    .selectedCollections,
+                                                onToggle: (item) => autoWall
+                                                    .toggleCollection(item),
+                                                hasAccess: (collection) =>
+                                                    _hasAccessToCollection(
+                                                      collection,
+                                                      subProvider,
+                                                      progression,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
-                        if (!isPlusMember)
-                          Opacity(
-                            opacity: autoWall.isEnabled ? 1.0 : 0.5,
-                            child: _proUpgradeHint(
-                                'PRO members can filter by specific color vibes'),
-                          ),
-                      ],
-                    );
-                  },
-                ),
+                            if (!isPlusMember)
+                              Opacity(
+                                opacity: autoWall.isEnabled ? 1.0 : 0.5,
+                                child: _proUpgradeHint(
+                                  'Upgrade to Pro to filter by categories & collections',
+                                ),
+                              ),
+                            const SizedBox(height: 24),
+                            _sectionTitle(
+                              context,
+                              'Color Preference',
+                              isPro: !isPlusMember,
+                            ),
+                            Opacity(
+                              opacity: autoWall.isEnabled ? 1.0 : 0.5,
+                              child: AbsorbPointer(
+                                absorbing: !autoWall.isEnabled,
+                                child: _sectionCardStyle(
+                                  context,
+                                  child: Opacity(
+                                    opacity: isPlusMember ? 1.0 : 0.5,
+                                    child: AbsorbPointer(
+                                      absorbing: !isPlusMember,
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(20.0),
+                                        child: Wrap(
+                                          spacing: 12,
+                                          runSpacing: 12,
+                                          children: wallRio.colors.map((color) {
+                                            final isSelected = autoWall
+                                                .selectedColors
+                                                .contains(color.toARGB32());
+                                            return GestureDetector(
+                                              onTap: () => autoWall.toggleColor(
+                                                color.toARGB32(),
+                                              ),
+                                              child: AnimatedContainer(
+                                                duration: const Duration(
+                                                  milliseconds: 200,
+                                                ),
+                                                width: 40,
+                                                height: 40,
+                                                decoration: BoxDecoration(
+                                                  color: color,
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(
+                                                    color: isSelected
+                                                        ? const Color(
+                                                            0xFF37C3A3,
+                                                          )
+                                                        : Colors.white
+                                                              .withValues(
+                                                                alpha: 0.1,
+                                                              ),
+                                                    width: isSelected ? 3 : 1,
+                                                  ),
+                                                  boxShadow: [
+                                                    if (isSelected)
+                                                      BoxShadow(
+                                                        color:
+                                                            const Color(
+                                                              0xFF37C3A3,
+                                                            ).withValues(
+                                                              alpha: 0.3,
+                                                            ),
+                                                        blurRadius: 8,
+                                                        spreadRadius: 1,
+                                                      ),
+                                                  ],
+                                                ),
+                                                child: isSelected
+                                                    ? const Icon(
+                                                        Icons.check_rounded,
+                                                        color: Colors.white,
+                                                        size: 18,
+                                                      )
+                                                    : null,
+                                              ),
+                                            );
+                                          }).toList(),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (!isPlusMember)
+                              Opacity(
+                                opacity: autoWall.isEnabled ? 1.0 : 0.5,
+                                child: _proUpgradeHint(
+                                  'PRO members can filter by specific color vibes',
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
               ),
             ),
           ],

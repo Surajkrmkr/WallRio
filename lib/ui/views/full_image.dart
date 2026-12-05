@@ -94,7 +94,7 @@ class _FullImageState extends State<FullImage> {
     Provider.of<WallActionProvider>(
       context,
       listen: false,
-    ).setWall(widget.wallModel.url, context);
+    ).setWall(widget.wallModel.url, context, wallId: widget.wallModel.id);
   }
 
   void _showExploreProDialog(BuildContext context) {
@@ -603,7 +603,7 @@ class _FullImageState extends State<FullImage> {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: walls.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
         itemBuilder: (context, i) {
           final wall = walls[i];
           return GestureDetector(
@@ -750,8 +750,8 @@ class _FullImageState extends State<FullImage> {
                         MediaQuery.of(context).devicePixelRatio)
                     .round(),
             fadeInDuration: Duration.zero,
-            placeholder: (_, __) => const SizedBox.shrink(),
-            errorWidget: (_, __, ___) => const SizedBox.shrink(),
+            placeholder: (_, _) => const SizedBox.shrink(),
+            errorWidget: (_, _, _) => const SizedBox.shrink(),
           ),
         ],
       ),

@@ -8,6 +8,7 @@ import 'package:wallrio/provider/wall_details.dart';
 import 'package:wallrio/ui/views/desktop_wallpaper_detail_page.dart';
 import 'package:wallrio/ui/views/full_image.dart';
 import 'package:wallrio/ui/views/live_detail_page.dart';
+import 'package:wallrio/ui/widgets/duo_split.dart';
 import 'package:wallrio/ui/widgets/image_widget.dart';
 
 /// Blinkit-style detail route: the page opens as a rounded card over a dimmed
@@ -416,6 +417,7 @@ class _CardSlot extends StatelessWidget {
 
   static const _cardFraction = 0.82;
   static const _maxCardWidth = 560.0;
+  static const _maxCardAspect = 0.75;
   static const _gap = 10.0;
 
   final PageController controller;

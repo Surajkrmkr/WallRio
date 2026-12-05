@@ -69,6 +69,9 @@ class AndroidPremiumService implements PremiumService {
             case PurchaseStatus.canceled:
               PurchaseAnalytics.result(purchase.productID, 'canceled');
               ToastWidget.showToast('Purchase Cancelled');
+              final launched = _launchedId;
+              _launchedId = null;
+              if (launched != null) _canceled.sink.add(launched);
               isLoading = false;
               break;
             case PurchaseStatus.error:

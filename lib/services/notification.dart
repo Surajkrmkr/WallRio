@@ -220,6 +220,11 @@ class NotificationService {
           presentBadge: true,
           presentSound: true,
         ),
+        macOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
       ),
       payload: message.data["link"],
     );

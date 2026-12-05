@@ -347,8 +347,9 @@ class ProgressionProvider extends ChangeNotifier {
   }
 
   Future<bool> redeemCollection(String collectionId, int cost) async {
-    if (_progression == null || _progression!.diamondsBalance < cost)
+    if (_progression == null || _progression!.diamondsBalance < cost) {
       return false;
+    }
 
     if (!_progression!.redeemedCollections.contains("col_$collectionId")) {
       _progression!.redeemedCollections.add("col_$collectionId");
@@ -369,8 +370,9 @@ class ProgressionProvider extends ChangeNotifier {
   }
 
   Future<bool> redeemWallpaper(String wallId, int cost) async {
-    if (_progression == null || _progression!.diamondsBalance < cost)
+    if (_progression == null || _progression!.diamondsBalance < cost) {
       return false;
+    }
 
     if (!_progression!.redeemedCollections.contains("wall_$wallId")) {
       _progression!.redeemedCollections.add("wall_$wallId");
@@ -386,8 +388,9 @@ class ProgressionProvider extends ChangeNotifier {
   }
 
   Future<bool> redeemLiveWallpaper(String wallId, int cost) async {
-    if (_progression == null || _progression!.diamondsBalance < cost)
+    if (_progression == null || _progression!.diamondsBalance < cost) {
       return false;
+    }
 
     if (!_progression!.redeemedCollections.contains("live_$wallId")) {
       _progression!.redeemedCollections.add("live_$wallId");
@@ -408,8 +411,9 @@ class ProgressionProvider extends ChangeNotifier {
   }
 
   Future<bool> deductDiamonds(int amount, String reason) async {
-    if (_progression == null || _progression!.diamondsBalance < amount)
+    if (_progression == null || _progression!.diamondsBalance < amount) {
       return false;
+    }
     _grantDiamonds(amount, reason, isCredit: false);
     await _persistLocal();
     return true;

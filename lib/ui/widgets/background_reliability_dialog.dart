@@ -46,9 +46,10 @@ class _BackgroundReliabilityDialogState
   Future<void> _checkStatus() async {
     if (!Platform.isAndroid) return;
     final prefs = await SharedPreferences.getInstance();
-    final available = await isAutoStartAvailable ?? false;
+    final available = await AutoStart.isAutoStartSettingsAvailable();
     final clicked = prefs.getBool('has_clicked_auto_start') ?? false;
-    final batteryDisabled = await isBatteryOptimizationDisabled ?? false;
+    final batteryDisabled =
+        await AutoStart.isBatteryOptimizationDisabled() ?? false;
 
     if (mounted) {
       setState(() {
@@ -92,7 +93,7 @@ class _BackgroundReliabilityDialogState
             description: 'Allow WallRio to start background sync.',
             isCompleted: _hasClickedAutoStart,
             onTap: () async {
-              await getAutoStartPermission();
+              await AutoStart.openAutoStartSettings();
               final prefs = await SharedPreferences.getInstance();
               await prefs.setBool('has_clicked_auto_start', true);
               _checkStatus();
@@ -106,15 +107,12 @@ class _BackgroundReliabilityDialogState
           description: 'Prevent system from killing the background task.',
           isCompleted: _isBatteryOptimizationDisabled,
           onTap: () async {
-            await disableBatteryOptimization();
+            await AutoStart.requestIgnoreBatteryOptimization();
             _checkStatus();
           },
         ),
         const SizedBox(height: 32),
-        PrimaryBtnWidget(
-          btnText: "DONE",
-          onTap: () => Navigator.pop(context),
-        ),
+        PrimaryBtnWidget(btnText: "DONE", onTap: () => Navigator.pop(context)),
       ],
     );
   }

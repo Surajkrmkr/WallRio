@@ -79,7 +79,7 @@ class HomeWidgetLaunchService {
       if (type == null || action == null) return;
 
       final context = ToastWidget.navigatorKey.currentContext;
-      if (context == null) return;
+      if (context == null || !context.mounted) return;
 
       if (action == 'open_section') {
         _openSection(context, type);
@@ -130,6 +130,7 @@ class HomeWidgetLaunchService {
       wallRio.getListFromAPI(context);
       await _waitUntil(() => wallRio.originalWallList.isNotEmpty);
     }
+    if (!context.mounted) return;
     final wall = _findWall(wallRio.originalWallList, itemId);
     if (wall == null) {
       _fallbackToHome(context, 'Couldn\'t find that wallpaper anymore');
@@ -146,6 +147,7 @@ class HomeWidgetLaunchService {
     if (wallRio.desktopWallList.isEmpty) {
       await wallRio.fetchDesktopWallpapers();
     }
+    if (!context.mounted) return;
     final wall = _findWall(wallRio.desktopWallList, itemId);
     if (wall == null) {
       _fallbackToHome(context, 'Couldn\'t find that wallpaper anymore');
@@ -162,6 +164,7 @@ class HomeWidgetLaunchService {
     if (liveProvider.wallList.isEmpty) {
       await liveProvider.getListFromAPI();
     }
+    if (!context.mounted) return;
     LiveWallpaper? wall;
     for (final w in liveProvider.wallList) {
       if (w.id == itemId) {

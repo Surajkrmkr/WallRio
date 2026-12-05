@@ -1,11 +1,14 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:wallrio/provider/app_theme_manager.dart';
 import 'package:wallrio/provider/progression_provider.dart';
 import 'package:wallrio/provider/ads.dart';
 import 'package:wallrio/services/firebase/export.dart';
+import 'package:wallrio/services/keyloom_handoff.dart';
+import 'package:wallrio/services/premium/pro_upsell.dart';
+import 'package:wallrio/ui/widgets/match_keyboard_sheet.dart';
 import 'package:wallrio/services/packages/export.dart';
 import 'package:wallrio/ui/widgets/export.dart';
 
@@ -84,10 +87,10 @@ class WallActionProvider extends ChangeNotifier {
     setIsDownloading = false;
   }
 
-  void setWall(String url, BuildContext context) => showDialog(
+  void setWall(String url, BuildContext context, {int? wallId}) => showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => ApplyWallDialogWidget(imgUrl: url));
+      builder: (context) => ApplyWallDialogWidget(imgUrl: url, wallId: wallId));
 
   /// Saves an image or video to the device's Photos library. This is the
   /// iOS counterpart to [downloadImg]/[applyLiveWall] — iOS has no API to set
@@ -114,7 +117,18 @@ class WallActionProvider extends ChangeNotifier {
         return;
       }
 
-      final file = await WallCacheManager.instance.getSingleFile(url);
+      File? file;
+      await for (final response in WallCacheManager.instance
+          .getFileStream(url, withProgress: true)) {
+        if (response is DownloadProgress) {
+          final fraction = response.progress;
+          if (fraction != null) setProgress = fraction;
+        } else if (response is FileInfo) {
+          file = response.file;
+        }
+      }
+      if (file == null) throw StateError('No file for $url');
+      setProgress = 1.0;
       if (isVideo) {
         await Gal.putVideo(file.path, album: 'WallRio');
       } else {
@@ -196,7 +210,7 @@ class WallActionProvider extends ChangeNotifier {
   /// Sets a static wallpaper. Android-only — there is no iOS API to set a
   /// wallpaper; iOS uses [saveToPhotos] instead.
   void applyWall(BuildContext context,
-      {required String url, required int wallLocation}) async {
+      {required String url, required int wallLocation, int? wallId}) async {
     if (!Platform.isAndroid) return;
 
     FirebaseAnalytics.instance.logEvent(

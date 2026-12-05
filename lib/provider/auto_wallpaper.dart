@@ -218,7 +218,7 @@ void callbackDispatcher() {
       final prefs = await SharedPreferences.getInstance();
       final bool isEnabled = prefs.getBool(AutoWallpaperProvider.keyEnabled) ?? false;
       debugPrint("Auto wallpaper enabled: $isEnabled");
-      if (!isEnabled) return Future.value(true);
+      if (!isEnabled) return true;
 
       final List<String> categories = prefs.getStringList(AutoWallpaperProvider.keyCategories) ?? [];
       final List<String> collections = prefs.getStringList(AutoWallpaperProvider.keyCollections) ?? [];
@@ -242,7 +242,7 @@ void callbackDispatcher() {
       final model = await ApiServices.getData();
       if (model.walls.isEmpty) {
         debugPrint("No walls found in API response");
-        return Future.value(false);
+        return false;
       }
 
       List<Walls> filteredWalls = model.walls;
@@ -292,10 +292,10 @@ void callbackDispatcher() {
         debugPrint("Wallpaper set successfully");
       }
 
-      return Future.value(true);
+      return true;
     } catch (e) {
       debugPrint("Background wallpaper change failed: $e");
-      return Future.value(false);
+      return false;
     }
   });
 }
