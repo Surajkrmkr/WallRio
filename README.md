@@ -35,3 +35,5 @@ flutter test test/responsive_test.dart test/widget_test.dart test/macos_platform
 ```
 
 iOS saves wallpapers to Photos for manual setup. Android-only auto-change and direct one-tap wallpaper application must not be advertised as iOS features. The current iOS live-save path exports a video, not a Live Photo.
+
+Piyush
